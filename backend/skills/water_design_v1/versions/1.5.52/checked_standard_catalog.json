@@ -1,0 +1,85 @@
+{
+  "schema": "verified-standard-catalog/v1",
+  "verified_on": "2026-10-30",
+  "scope": "名称、编号、有效期元数据及逐项定位的有限人工核验摘录；不证明其余规范条款、公式、系数及限值",
+  "standards": [
+    {
+      "name": "堤防工程设计规范",
+      "code": "GB 50286-2013",
+      "effective_from": "2013-05-01",
+      "source_url": "https://zrzyt.xinjiang.gov.cn/xjgtzy/tzgg/202311/f1bc95ce98e74f90bd91b78d8a354461/files/28-%E3%80%8A%E5%A0%A4%E9%98%B2%E5%B7%A5%E7%A8%8B%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83%E3%80%8B%EF%BC%88GB50286-2013%EF%BC%89.pdf"
+    },
+    {
+      "name": "水利水电工程施工组织设计规范",
+      "code": "SL 303-2017",
+      "effective_from": "2017-12-08",
+      "source_url": "https://std.samr.gov.cn/hb/search/stdHBDetailed?id=8B1827F24EBBBB19E05397BE0A0AB44A"
+    },
+    {
+      "name": "水利水电工程环境保护设计规范",
+      "code": "SL/T 492-2025",
+      "effective_from": "2025-06-14",
+      "source_url": "https://std.samr.gov.cn/hb/search/stdHBDetailed?id=5136626C6158AAEEE06397BE0A0AF1E2"
+    },
+    {
+      "name": "水利水电工程劳动安全与工业卫生设计规范",
+      "code": "GB 50706-2011",
+      "effective_from": "2012-06-01",
+      "source_url": "https://www.hrc.gov.cn/u/cms/zlaj/201906/17212802o83c.pdf"
+    },
+    {
+      "name": "水利水电工程节能设计规范",
+      "code": "GB/T 50649-2011（2023年版）",
+      "effective_from": "2024-05-01",
+      "source_url": "https://slt.fj.gov.cn/xxgk/fggw/qtwj/202407/P020240701625147038310.pdf",
+      "notice": "住建部2023年第192号局部修订公告；2024官方体系表确认2023年版，实施日另据官方公告原文核验"
+    },
+    {
+      "name": "水利建设项目经济评价规范",
+      "code": "SL 72-2013",
+      "effective_from": "2014-02-25",
+      "effective_until": "2026-03-22",
+      "source_url": "https://std.samr.gov.cn/hb/search/stdHBDetailed?id=8B1827F1A4DDBB19E05397BE0A0AB44A"
+    },
+    {
+      "name": "水利建设项目经济评价规范",
+      "code": "SL/T 72-2025",
+      "effective_from": "2026-03-22",
+      "source_url": "https://std.samr.gov.cn/hb/search/stdHBDetailed?id=5182908ED413FF8DE06397BE0A0A9B8B"
+    },
+    {
+      "name": "水利水电工程安全监测设计规范",
+      "code": "SL 725-2016",
+      "effective_from": "2016-08-23",
+      "source_url": "https://slj.pds.gov.cn/upload/files/2022/9/4a7838d11e616efce8f19080eb5cc019.pdf"
+    },
+    {
+      "name": "生产建设项目水土保持技术标准",
+      "code": "GB 50433-2018",
+      "effective_from": "2019-04-01",
+      "source_url": "https://sswj.shenyang.gov.cn/ggl/202510/P020251015604537872532.pdf",
+      "source_sha256": "3c4395acb7d9da1f94292552c49d85b32fe52b86a17c0540479b8f7b8686c02e",
+      "verified_extracts": [
+        {
+          "clause": "4.4.1",
+          "page": 24,
+          "source_url": "https://sswj.shenyang.gov.cn/ggl/202510/P020251015604537872532.pdf",
+          "text": "核验摘要：责任范围以项目永久征地、临时占地（含租赁）以及其他使用和管辖区域为依据。"
+        },
+        {
+          "clause": "4.4.1条文说明",
+          "page": 66,
+          "source_url": "https://sswj.shenyang.gov.cn/ggl/202510/P020251015604537872532.pdf",
+          "text": "核验摘要：此次修订取消了旧标准责任范围中的直接影响区分类；不能继续沿用旧两区划分。"
+        }
+      ]
+    },
+    {
+      "name": "生产建设项目土壤流失量测算导则",
+      "code": "SL 773-2018",
+      "effective_from": "2019-01-23",
+      "source_url": "https://std.samr.gov.cn/hb/search/stdHBDetailed?id=8B1827F161BBBB19E05397BE0A0AB44A",
+      "notice": "本轮仅核名称、编号、发布日期2018-10-23与实施日；没有核验全部计算公式或系数。"
+    }
+  ]
+}

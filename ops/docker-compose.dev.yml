@@ -1,0 +1,33 @@
+# POC 开发环境：PostgreSQL 16 + Valkey 8
+# 用法：docker compose -f ops/docker-compose.dev.yml up -d
+# 镜像拉取如需代理，先为 Docker 配置 HTTP(S)_PROXY=192.168.1.10:8886
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bid-poc-db
+    environment:
+      POSTGRES_USER: bid_poc
+      POSTGRES_PASSWORD: bid_poc_dev
+      POSTGRES_DB: bid_poc
+    ports:
+      - "15432:5432"  # 54316-54415 在 Windows 保留端口段内，故用 15432
+    volumes:
+      - ./data/pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bid_poc -d bid_poc"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: bid-poc-valkey
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

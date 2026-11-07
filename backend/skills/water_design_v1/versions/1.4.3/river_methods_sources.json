@@ -1,0 +1,65 @@
+{
+  "source": "用户提供的越西河实际使用方案；仅提炼通用方法，不转移项目事实或企业资源",
+  "cards": [
+    {
+      "key": "alternatives",
+      "title": "堤线堤型与地基处理方案比选",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1401,
+        1569
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "geology",
+      "title": "工程地质勘察与试验",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1028,
+        1227
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "hydraulics",
+      "title": "河道水力分析与水面线工作方案",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1325,
+        1350
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "hydrology",
+      "title": "水文资料分析与洪水成果复核",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1228,
+        1324
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "scour",
+      "title": "河势冲淤与冲刷防护分析",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1351,
+        1384
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "survey",
+      "title": "工程测量与断面调查",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        900,
+        1027
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    }
+  ]
+}

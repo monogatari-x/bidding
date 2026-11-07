@@ -1,0 +1,197 @@
+{
+  "source": "用户提供的越西河实际使用方案；仅提炼通用方法，不转移项目事实或企业资源",
+  "version": "1.5.0",
+  "method_deepening": [
+    {
+      "card_key": "hydrology",
+      "title": "水文资料分析与洪水成果复核",
+      "source_ids": [
+        "water-engineering-hydrology"
+      ],
+      "dimensions": [
+        "怎么做",
+        "何时换方法",
+        "用什么资料",
+        "怎么复核",
+        "交什么成果"
+      ],
+      "note": "按资料条件选择频率分析或暴雨径流路径；补入参数回算、曲线与量级检查、历史洪水对照、洪峰洪量过程联校、调洪水量闭合与成果表字段"
+    },
+    {
+      "card_key": "hydraulics",
+      "title": "河道水力分析与水面线工作方案",
+      "source_ids": [
+        "water-engineering-hydraulics"
+      ],
+      "dimensions": [
+        "怎么做",
+        "何时换方法",
+        "用什么资料",
+        "怎么复核",
+        "交什么成果"
+      ],
+      "note": "补入基础条件闭合、均匀流适用边界与换法判断、连续性与流态判别、比能与能量损失复核、量纲与水位流量关系检查、矩形断面结果解释边界"
+    },
+    {
+      "card_key": "scour",
+      "title": "河势冲淤与冲刷防护分析",
+      "source_ids": [
+        "water-engineering-hydraulics",
+        "water-engineering-structures"
+      ],
+      "dimensions": [
+        "怎么做",
+        "何时换方法",
+        "用什么资料",
+        "怎么复核",
+        "交什么成果"
+      ],
+      "note": "补入局部缩窄与桥涵绕流的换法判断、护砌消能与河床抗冲的分项验算、正常施工洪水不利组合、与实测险情对照"
+    },
+    {
+      "card_key": "alternatives",
+      "title": "堤线堤型与地基处理方案比选",
+      "source_ids": [
+        "water-engineering-structures"
+      ],
+      "dimensions": [
+        "怎么做",
+        "何时换方法",
+        "用什么资料",
+        "怎么复核",
+        "交什么成果"
+      ],
+      "note": "稳定与渗流按工作安排层吸收：输入闭合、分项验算清单、工况组合、独立校核与成果表达；不含计算书结论"
+    }
+  ],
+  "external_sources": [
+    {
+      "id": "water-engineering-hydrology",
+      "origin": "C:/Users/Lenovo/.claude/skills/water-engineering/references/hydrology.md",
+      "license": "MIT",
+      "sha256": "07601b72c4bb21810c0960f5b574e4efd24401f7dca304ebbd3c0c27a7f060e3",
+      "absorbed": [
+        "设计洪水方法判定：实测频率分析、暴雨径流、地区经验公式或区域成果，以及控制断面与流域面积一致性要求",
+        "P-Ⅲ频率分析的记录项与独立复核路径：样本期、特大值、经验频率、统计参数、适线方法、参数回算、曲线单调性、频率量级关系、历史洪水与区域成果对照",
+        "暴雨推求洪水的组成：设计暴雨、产汇流分区、损失与汇流参数、前期影响、设计雨型、洪水过程，以及洪峰洪量过程联校",
+        "调洪演算的输入与水量平衡闭合复核",
+        "成果表字段与适用工况、不确定性说明"
+      ],
+      "stripped": [
+        "水量平衡等公式表达与推导",
+        "数值示例与具体项目成果",
+        "具体频率、流量、库容等工程数据"
+      ]
+    },
+    {
+      "id": "water-engineering-hydraulics",
+      "origin": "C:/Users/Lenovo/.claude/skills/water-engineering/references/hydraulics.md",
+      "license": "MIT",
+      "sha256": "947b6dcc3ae0a8490897c4233b75f94f0c3863b3ebe0d3f067feed610b8ffc44",
+      "absorbed": [
+        "计算前的基础条件闭合：断面、水位基准、糙率、纵坡、上下游边界与控制建筑物",
+        "均匀流适用边界，以及非均匀流、水跃、桥涵与局部缩窄改用能量方程或模型计算的判断",
+        "最低复核项：连续性、流态判别、比能、能量与局部损失、量纲单位、水位流量关系",
+        "矩形断面成果仅用于源表对位、量级筛查与敏感点识别，正式行洪与淹没结论须基于实测断面和适当边界"
+      ],
+      "stripped": [
+        "连续性、弗劳德数、比能、能量方程等公式表达与推导",
+        "数值示例与具体水位、流量成果",
+        "具体糙率、坡降等参数取值"
+      ]
+    },
+    {
+      "id": "water-engineering-structures",
+      "origin": "C:/Users/Lenovo/.claude/skills/water-engineering/references/structures.md",
+      "license": "MIT",
+      "sha256": "96c335c202a357d76ae2ddb6493c769fa203cdc4599afd92e7be05168df36415",
+      "absorbed": [
+        "适用范围：堤防、岸坡、挡土墙、闸坝、围堰、基坑、护岸、顶管工作井与渗流稳定分析",
+        "输入闭合：几何、荷载组合、材料重度、抗剪强度指标、渗透系数、地下水位、边界水位与施工工况须来源明确；缺参数时只列补勘补试与验算框架",
+        "分项复核清单：抗滑、抗倾覆、基底应力、整体稳定、渗流与出口坡降、管涌流土与排水、基坑抗隆起与支护变形、护砌消能与河床抗冲",
+        "正常、施工、洪水与不利组合分别验算，以及荷载组合、模型、最不利工况、控制部位、计算值与允许值的成果表达"
+      ],
+      "stripped": [
+        "稳定、渗流与抗冲验算的公式表达与推导",
+        "安全系数、允许值、基础埋深等具体数值",
+        "工程案例与计算示例"
+      ]
+    },
+    {
+      "id": "water-engineering-standards",
+      "origin": "C:/Users/Lenovo/.claude/skills/water-engineering/references/standards.md",
+      "license": "MIT",
+      "sha256": "63db62d82baa75db5d7502f202081863be9604e0ad5805f2492582db575a04ca",
+      "absorbed": [
+        "标准状态口径：以现行有效标准为依据，引用前核实名称、编号、版本与适用条款，草案、征求意见稿和失效标准不作为最终设计依据"
+      ],
+      "stripped": [
+        "具体标准编号清单与条文内容",
+        "标准适用条款的数值指标"
+      ],
+      "note": "该口径已由 system.md 的规范引用规则承载，本次不重复写入方法卡，仅登记来源"
+    }
+  ],
+  "cards": [
+    {
+      "key": "alternatives",
+      "title": "堤线堤型与地基处理方案比选",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1401,
+        1569
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "geology",
+      "title": "工程地质勘察与试验",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1028,
+        1227
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "hydraulics",
+      "title": "河道水力分析与水面线工作方案",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1325,
+        1350
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "hydrology",
+      "title": "水文资料分析与洪水成果复核",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1228,
+        1324
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "scour",
+      "title": "河势冲淤与冲刷防护分析",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        1351,
+        1384
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    },
+    {
+      "key": "survey",
+      "title": "工程测量与断面调查",
+      "source_sha256": "6309c1626c3f4c5f079f15b55600869b86b5a59fa6e474dbcdb9923d0bd9d161",
+      "paragraph_span_zero_based": [
+        900,
+        1027
+      ],
+      "review": "GPT人工复核提炼；候选固定参数及不当判断已剔除；未代表专业批准"
+    }
+  ]
+}

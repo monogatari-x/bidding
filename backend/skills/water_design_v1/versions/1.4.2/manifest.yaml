@@ -1,0 +1,90 @@
+name: water_design_v1
+version: 1.4.2
+scope: 水利勘察设计服务类技术标
+status: draft
+created_at: '2026-10-25'
+updated_at: 2026-10-29
+description: '面向水利工程勘察设计服务类技术标的专业能力包。只提供写作方法、章节组织、 质量与进度对策、审查规则和术语约定，不生成正式设计参数或计算成果。
+
+  '
+maintainer: 院内技术标编制组（POC）
+sources:
+- name: water-engineering
+  origin: 本地技能包（C:/Users/Lenovo/.claude/skills/water-engineering）
+  license: MIT
+  usage: 吸收水文、水力、结构、洪评与报告编制的方法纪律和复核原则
+- name: BiaoShu-SKILL
+  origin: https://github.com/Get00/BiaoShu-SKILL
+  license: Apache-2.0
+  usage: 吸收标书生成流程、目录拆解、占位符与字数控制的流程原则
+- name: claude-bid-gen
+  origin: https://github.com/tiettuo/claude-bid-gen
+  license: MIT
+  usage: 吸收“章节锚点=评分表∪编制大纲”、骨架优先提取与闭环校验原则
+- name: tender-writer-v4
+  origin: https://github.com/Hugin-Z/tender-writer-v4
+  license: MIT
+  usage: 吸收五阶段主干、评分矩阵与合规终审的检查框架
+chapters:
+- key: org
+  title: 勘察设计组织机构设置及岗位职责
+  file: chapters/01-org.md
+  keywords:
+  - 组织机构
+  - 岗位职责
+  - 人员配置
+  - 拟投入
+  - 工作机制
+  - 项目负责人
+- key: scheme
+  title: 勘察设计方案
+  file: chapters/02-scheme.md
+  keywords:
+  - 勘察设计方案
+  - 设计方案
+  - 技术路线
+  - 勘察设计范围
+  - 工作内容
+  - 方案比选
+- key: quality
+  title: 质量保证措施
+  file: chapters/03-quality.md
+  keywords:
+  - 质量保证
+  - 质量控制
+  - 校审
+  - 三校两审
+  - 成果审查
+  - 质量目标
+- key: schedule
+  title: 进度保证措施
+  file: chapters/04-schedule.md
+  keywords:
+  - 进度保证
+  - 进度计划
+  - 进度控制
+  - 进度
+  - 工期
+  - 计划安排
+  - 关键节点
+- key: difficulty
+  title: 勘察设计工作重点、难点分析
+  file: chapters/05-difficulty.md
+  keywords:
+  - 重点
+  - 难点
+  - 对策
+  - 风险
+  - 合理化建议
+- key: overview
+  title: 工程概况
+  file: chapters/00-overview.md
+  keywords:
+  - 工程概况
+  - 项目概况
+  - 区域背景
+rules:
+  file: rules/review_rules.yaml
+  learned_file: rules/learned_rules.yaml
+terminology_file: terminology.md
+sources_file: sources.md

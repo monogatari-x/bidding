@@ -1,0 +1,16 @@
+# 直接依赖（安装后 pip freeze 生成 requirements.lock.txt 并登记到 ops/versions-lock.md）
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+pydantic
+pydantic-settings
+pytest
+httpx
+pypdf            # D2：PDF 文字层解析（主链路候选之一）
+python-multipart # D2：multipart 文件上传
+reportlab        # 仅测试：合成 PDF 样本
+python-docx      # D10：生成技术标模板与 Word 导出
+PyYAML           # D14：读取专业包 manifest 与审查规则
+
+Pillow==13.0.0    # D18：组织关系表绘制实际框图

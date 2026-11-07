@@ -1,0 +1,25 @@
+# D19 公开资料检索白名单（一行一个域名后缀，`#` 开头为注释，运行时热加载）
+#
+# 规则：请求域名为白名单条目的本身或其子域才算命中（`gov.cn` 覆盖 `www.gov.cn`、`scyx.gov.cn`）。
+# 白名单只管"能不能访问"，私网/回环/保留地址由代码另有一道校验（解析 IP 后拒绝）。
+#
+# —— 中央与部委 ——
+gov.cn
+stats.gov.cn
+mwr.cn
+mee.gov.cn
+ndrc.gov.cn
+cma.gov.cn
+weather.com.cn
+cnki.net
+
+# —— 地方（样例工程越西县所在凉山州，其他县市同名后缀可继续追加）——
+scyx.gov.cn
+lsz.gov.cn
+# 四川省情网（四川省地方志工作办公室主办）：市县志·气候特征/地理环境，县级权威口径
+scsqw.cn
+scsqw.org.cn
+
+# —— 百科/参考（仅作线索，正文引用仍须核实原文）——
+baike.baidu.com
+zh.wikipedia.org

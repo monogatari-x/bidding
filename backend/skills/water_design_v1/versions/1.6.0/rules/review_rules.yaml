@@ -1,0 +1,56 @@
+# water_design_v1 确定性审查规则
+# 只做提示，不自动改写正文；生成时由 skills.review_generated_content 执行。
+rules:
+  - code: SKILL_NUMERIC_TERM_UNSUPPORTED
+    type: numeric_term_without_evidence
+    severity: major
+    title: 专业术语带数值但缺少事实或引用
+    message: 正文出现“{terms}”等专业术语并带数值，但该段没有有效的事实引用或原文引用，需补充依据或改为方法描述。
+    terms:
+      - 设计洪水
+      - 校核洪水
+      - 洪峰流量
+      - 水面线
+      - 稳定系数
+      - 抗滑稳定
+      - 抗倾覆
+      - D50
+      - 糙率
+      - 渗透系数
+      - 库容
+      - 断面
+
+  - code: SKILL_STANDARD_REF_NO_VERSION
+    type: standard_ref_without_version
+    severity: minor
+    title: 规范编号缺少版本或年份
+    message: 正文引用规范“{refs}”但未标注版本/年份，需核对现行有效版本后再引用。
+    pattern: '(?:GB|GB/T|SL|SL/T|JGJ|CJJ|JTG|DL/T)\s*[0-9]{2,5}'
+    version_separator: '[—–-]\s*(?:19|20)[0-9]{2}'
+
+  - code: SKILL_WORK_CONDITION_MISSING
+    type: condition_missing
+    severity: minor
+    title: 工况或频率条件缺失
+    message: 正文出现“设计洪水/校核洪水”等表述，但全章未见频率、重现期、设计工况或校核工况说明，需补充条件。
+    trigger_terms: [设计洪水, 校核洪水]
+    condition_terms: [频率, 重现期, P=, 设计工况, 校核工况, 施工期工况, 施工导流]
+
+  - code: SKILL_PERMANENT_TEMP_MIXED
+    type: permanent_temporary_mixed
+    severity: minor
+    title: 永久工程与临时工程混写
+    message: 同一段同时讨论永久工程和临时工程，但未说明两者分别评价，需分开写清永久期与施工期的影响和措施。
+    permanent_terms: [永久工程, 永久建筑物, 永久期]
+    temporary_terms: [临时工程, 围堰, 导流, 便道, 工作平台, 施工期]
+    separator_terms: [分别, 分开, 永久期, 施工期, 临时期]
+
+  - code: SKILL_UNIT_MIXED
+    type: unit_mixed
+    severity: minor
+    title: 单位混用
+    message: 同一指标出现不同单位时核对换算与表达；不同量纲或不同指标不要求全章统一单位。
+    unit_groups:
+      - ["m³/s", "L/s"]
+      - ["%", "‰"]
+      - ["m", "mm"]

@@ -1,0 +1,45 @@
+# 依赖与构建产物
+.venv/
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 本地运行数据与密钥（不入库）
+backend/var/
+ops/data/
+*.db
+*.db-*
+.env
+.env.*
+*.local
+secrets/
+private/
+
+# 证据类大文件：竞品保存页面（36MB，本地保留即可）
+docs/fsy/
+
+# 原型导出与临时产物
+*.log
+tmp/
+
+# 全部 docs 不同步到 GitHub（用户 2026-11-07 要求；含设计/交底/客户资料）
+docs/
+
+# 客户服务器凭据手册（含明文口令，绝不入库）
+docs/2026-11-07-客户服务器部署信息与访问手册.md
+
+# 工作台部署密钥模板例外（根 .gitignore 的 .env.* 会误伤 .env.example）
+!workbench/deploy/.env.example
+
+# W6：真实项目片段夹具与其渲染/摘录（源自 docs/data，涉密，不入库）
+workbench/test-docs/w6-03-*
+workbench/evidence/w6/*real-project*
+
+# 解析器虚拟环境（OCR 依赖，1.9GB，不入库）
+.venv-parsers/
+
+# 个人工作台线整体不同步（9.5GB 备份/语料，且与工作台会话并行推进）
+workbench/

@@ -1,0 +1,9 @@
+rules:
+- code: SKILL_LEARNED_776D16BF
+  title: 质量措施须写明多级检查制度
+  message: 质量保证措施章节应明确分层检查与复核机制，说明各环节自检、互检与专检的衔接方式及记录要求。
+  severity: minor
+  source_feedback_ids:
+  - 4f28e914-e76d-47d9-b72d-9779382cdd4e
+  candidate_id: 776d16bf-7dac-467a-a341-68b831cd0112
+  approved_at: '2026-10-25T03:40:27.548338'
