@@ -4,7 +4,6 @@
 单测覆盖：未解析 409、无待核对页空返回、role/classification 在新版本上传时不变。
 """
 import io
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -90,9 +89,13 @@ def test_ocr_unauthorized_user(as_alice, as_bob, project):
 
 
 def test_docx_ocr_rejected(as_alice, project):
+    # 用真实 DOCX（2026-11-11 起上传入口按魔数验真，裸 ZIP 会被 415 拒绝）
+    from docx import Document
+
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types/>")
+    doc = Document()
+    doc.add_paragraph("DOCX 资料：OCR 仅支持 PDF。")
+    doc.save(buf)
     files = {"file": ("d.docx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
     form = {"role": "reference", "classification": "local_only", "scope": "project_common"}
     r = as_alice.post(f"/api/v1/projects/{project}/documents", files=files, data=form)

@@ -1,10 +1,14 @@
 """Render frozen method assets; mathematical AST emits editable Office Math."""
+import logging
 from io import BytesIO
-from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from app.services import fonts
 from app.services.method_assets import validate_frozen, validate_graph
+
+logger = logging.getLogger(__name__)
 
 
 def math_node(value):
@@ -39,9 +43,16 @@ def append_equation(paragraph, block):
 
 
 def render_diagram(block):
+    """按冻结资产绘制 PNG；服务端无中文字体时返回 None，由调用方降级。
+
+    返回 None 不得被当成数据错误：冻结资产校验（validate_frozen）仍会先执行并
+    对非法数据抛 ValueError，字体缺失只是渲染环境不具备。
+    """
     asset = validate_frozen(block)
-    font_path = Path('C:/Windows/Fonts/msyh.ttc')
-    if not font_path.exists(): raise RuntimeError('Diagram requires a Chinese font')
+    font_path = fonts.find_cjk_font()
+    if font_path is None:
+        logger.warning('未找到可用的中文字体，方法资产图降级为文字输出')
+        return None
     font = ImageFont.truetype(str(font_path), 27)
     small = ImageFont.truetype(str(font_path), 23)
     if asset['kind'] == 'flow':
@@ -81,3 +92,22 @@ def render_diagram(block):
     else: raise ValueError('Unsupported diagram template')
     data=BytesIO();image.save(data,format='PNG');data.seek(0)
     return data
+
+
+def diagram_text_lines(block):
+    """无字体降级：把图示中已经撰写好的节点/功能文字输出为纯文本，不臆造内容。"""
+    asset = validate_frozen(block)
+    if asset['kind'] == 'flow':
+        labels = {n['id']: n['label'] for n in block['nodes']}
+        order = validate_graph(block['nodes'], block['edges'])
+        lines = ['流程节点：' + ' → '.join(labels[i] for i in order)]
+        if block['edges']:
+            lines.append('流程关系：' + '；'.join(f'{labels[a]}→{labels[b]}' for a, b in block['edges']))
+        return lines
+    lines = [line for line in (
+        f"{panel.get('title', '')}：{panel.get('functions', '')}".strip('：')
+        for panel in asset.get('panels', [])
+    ) if line]
+    if asset.get('notice'):
+        lines.append(str(asset['notice']))
+    return lines

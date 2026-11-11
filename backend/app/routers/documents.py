@@ -227,6 +227,12 @@ async def upload_document(
     mime = file.content_type or mimetypes.guess_type(file.filename or "")[0] or "application/octet-stream"
     if not mime.startswith(ALLOWED_MIME_PREFIXES):
         raise err("UNSUPPORTED_FILE_TYPE", f"不支持的文件类型：{mime}", 415)
+    # DOCX 先按魔数验真：老版 .doc（OLE2）、RTF、HTML 改名/错标 MIME 的"假 DOCX"，
+    # 在入库前就给出可操作的中文提示，而不是等到解析时抛 "File is not a zip file"。
+    if mime == DOCX_MIME or (file.filename or "").lower().endswith(".docx"):
+        problem = parse_docx.docx_format_problem(content)
+        if problem:
+            raise err("FILE_SIGNATURE_MISMATCH", problem, 415)
     _check_signature(mime, content[:8], file.filename or "")
 
     from app.storage import save

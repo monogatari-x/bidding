@@ -1,7 +1,12 @@
 """仅从显式岗位—上级关系表绘图，不推断人员或组织关系。"""
+import logging
 from io import BytesIO
-from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
+
+from app.services import fonts
+
+logger = logging.getLogger(__name__)
 
 
 def validate_org_table(block):
@@ -86,12 +91,15 @@ def render_org_table(block):
     if validated is None:
         return None
     roles, depths = validated
+    font_path = fonts.find_cjk_font()
+    if font_path is None:
+        # 无中文字体时返回 None：docx_export 会继续把同一份数据渲染成 Word 表格，
+        # 整份导出不得因为一张示意图失败（生产容器曾因此 500）。
+        logger.warning('未找到可用的中文字体，组织框图降级为表格输出')
+        return None
     width,height,positions,routes,mode=layout_org(roles,depths)
     image = Image.new('RGB', (width, height), 'white')
     draw = ImageDraw.Draw(image)
-    font_path = Path('C:/Windows/Fonts/msyh.ttc')
-    if not font_path.exists():
-        raise RuntimeError('组织框图需要支持中文的微软雅黑字体')
     font = ImageFont.truetype(str(font_path), 24 if mode=='tree' else 30)
     for _,_,points in routes:
         draw.line(points,fill='#475569',width=3)

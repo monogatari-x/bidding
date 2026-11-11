@@ -381,7 +381,10 @@ def get_method_asset(revision_id: UUID, block_id: str, user: User = Depends(get_
     if not block or block.get('type') != 'diagram':
         raise err('ASSET_NOT_FOUND', '本版本未包含该图示', 404)
     from app.services.method_asset_render import render_diagram
-    return Response(render_diagram(block).getvalue(), media_type='image/png', headers={'Cache-Control':'private, no-store'})
+    picture = render_diagram(block)
+    if picture is None:
+        raise err('ASSET_RENDER_UNAVAILABLE', '服务端缺少中文字体，暂时无法渲染图示，请联系管理员配置字体', 503)
+    return Response(picture.getvalue(), media_type='image/png', headers={'Cache-Control':'private, no-store'})
 
 
 @router.patch("/chapter-revisions/{revision_id}", response_model=None)

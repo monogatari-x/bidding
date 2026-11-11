@@ -832,7 +832,7 @@ def _render_blocks(
                     _append_citation_marks(paragraph, cite_ids, citation_meta)
         elif btype in ('equation', 'diagram'):
             from app.services.method_assets import validate_frozen
-            from app.services.method_asset_render import append_equation, render_diagram
+            from app.services.method_asset_render import append_equation, diagram_text_lines, render_diagram
             from docx.shared import Inches
             asset = validate_frozen(block)
             caption = doc.add_paragraph(block['caption'], style='Figure Caption')
@@ -843,7 +843,12 @@ def _render_blocks(
                 append_equation(paragraph, block)
                 doc.add_paragraph(asset['variables'], style='Table Text')
             else:
-                paragraph.add_run().add_picture(render_diagram(block), width=Inches(5.7))
+                picture = render_diagram(block)
+                if picture is None:
+                    # 服务端无中文字体：图解降级为文字，导出继续，不整份失败。
+                    paragraph.add_run('；'.join(diagram_text_lines(block)))
+                else:
+                    paragraph.add_run().add_picture(picture, width=Inches(5.7))
             doc.add_paragraph(block['applicability'], style='Body')
             reference=doc.add_paragraph('方法参考：',style='Table Text')
             if asset['source'].startswith(('https://','http://')):
