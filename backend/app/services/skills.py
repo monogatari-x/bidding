@@ -120,6 +120,9 @@ def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None, arch
         outline_policy = str(item.get("outline_policy") or "expand")
         if outline_policy not in {"expand", "refine_only"}:
             raise SkillError("SKILL_MANIFEST_INVALID", f"非法 outline_policy：{outline_policy}")
+        recommended_length = item.get('recommended_length')
+        if recommended_length is not None and (type(recommended_length) is not int or not 800 <= recommended_length <= 10000):
+            raise SkillError('SKILL_MANIFEST_INVALID', 'recommended_length须为800至10000的整数')
         exact_titles = item.get("exact_titles") or []
         if not isinstance(exact_titles, list) or any(not isinstance(t, str) or not t.strip() for t in exact_titles):
             raise SkillError("SKILL_MANIFEST_INVALID", "exact_titles须为非空标题字符串数组")
@@ -133,6 +136,7 @@ def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None, arch
             "outline_policy": outline_policy,
             "method_topics": item.get('method_topics') or [],
             "section_profile_file": item.get('section_profile_file'),
+            "recommended_length": recommended_length,
         }
         if key in chapters:
             raise SkillError("SKILL_MANIFEST_INVALID", f"chapters key 重复：{key}")

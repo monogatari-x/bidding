@@ -12,6 +12,7 @@ _FORM_TITLES = re.compile(
     r"(?:报价函|投标函|承诺函|报价一览表|商务应答表|商务偏离表|"
     r"供应商基本情况表|投标人基本情况表|类似项目业绩一览表)|"
     r"(?:资格|资质).*证明材料"
+    r"|^保密承诺(?:书|函)?$"
 )
 
 
@@ -37,14 +38,22 @@ def default_target(title: str, section_key: str | None = None) -> int:
     return 3200
 
 
-def length_bounds(chapter) -> tuple[int, int]:
+def effective_target(chapter, recommended_length: int | None = None) -> int:
+    configured = getattr(chapter, 'target_length', None)
+    # Preserve explicitly changed targets; replace the legacy automatic 3200 quota.
+    if recommended_length is not None and configured in (None, 3200):
+        return recommended_length
+    return int(configured or default_target(chapter.title))
+
+
+def length_bounds(chapter, recommended_length: int | None = None) -> tuple[int, int]:
     purpose = kind(chapter.title, getattr(chapter, "section_key", None))
     if purpose == "form":
         return 0, 0
     # Evidence chapters need sufficient real material, not a minimum essay size.
     if purpose == "evidence":
         return 0, 3000
-    target = max(800, min(10000, int(getattr(chapter, "target_length", None) or default_target(chapter.title))))
+    target = max(800, min(10000, effective_target(chapter, recommended_length)))
     return max(500, int(target * 0.65)), min(14000, int(target * 1.4))
 
 

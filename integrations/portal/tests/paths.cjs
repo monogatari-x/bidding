@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const ts=require('../../../workbench/integration-src/node_modules/typescript');
+const base='/apps/workbench';
+let code=fs.readFileSync('integrations/portal/overlay/src/lib/paths.js','utf8').replace(/import .*;/,'').replace('export function','function');
+const appPath=new Function('base',code+';return appPath')(base);
+for(const [url,want] of [[base,'/'],[base+'/','/'],[base+'/workspace/skills','/workspace/skills'],[base+'/c/x','/c/x'],['/apps/techbid/','/apps/techbid/'],['/apps/workbench-other/x','/apps/workbench-other/x']])assert.equal(appPath(url),want);
+assert.equal(appPath(base+'/workspace/skills').split('/')[2],'skills');
+const source=fs.readFileSync('integrations/portal/overlay/src/lib/utils/safeImageUrl.ts','utf8').replace(/import .*;/,'const WEBUI_BASE_URL="/apps/workbench";');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;const context={exports:{}};vm.runInNewContext(js,context);
+const safe=context.exports.safeImageUrl;
+for(const input of ['', '/favicon.png','/favicon.ico'])assert.equal(safe(input),base+'/static/favicon.png');
+assert.equal(safe('/static/x.png'),base+'/static/x.png');assert.equal(safe('/api/v1/users/u/profile/image'),base+'/api/v1/users/u/profile/image');assert.equal(safe(base+'/static/x.png'),base+'/static/x.png');
+console.log('PASS route prefix stripping and image fallback cases');

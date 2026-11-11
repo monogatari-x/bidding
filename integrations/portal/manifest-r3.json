@@ -1,0 +1,154 @@
+{
+  "upstream": "OpenWebUI v0.12.5 production portal-r2",
+  "base": "/apps/workbench",
+  "files": {
+    "src/routes/+layout.svelte": {
+      "baseline_sha256": "7444e5e9d5d2252922e04bb030bb101393833dcada127c0e0c53b4489e320719",
+      "modified_sha256": "da6df696d2b6cd9964faab3c01654e8da36f76b98571b1f5342c04e413718dc4"
+    },
+    "src/lib/components/OnBoarding.svelte": {
+      "baseline_sha256": "4aa5275f5df6e3288b8f24b4d2702ab37a9585d94d49cc6776cf6e767c71af1e",
+      "modified_sha256": "b3180d1c8b19b50a0c2560f518d17d9fb381774e3c2260e07ffab6dfed410cd1"
+    },
+    "src/lib/utils/safeImageUrl.ts": {
+      "baseline_sha256": "8b5b2440c8772f785be54f645a7c961978f06ad16a0375052953c3c8d0475db9",
+      "modified_sha256": "7c6e28a699d81d3595fa649011b1952570f91d0604886d6b16e3ef3ffedd66c6"
+    },
+    "src/lib/components/admin/Evaluations.svelte": {
+      "baseline_sha256": "0330d96d5efda5eb7d947fa3a597ef03632d36da1eeed5fe674f781d8e4b1c04",
+      "modified_sha256": "45303021d952efada375d3f7449c268661dcf3b72da34a723b42b60375fcb404"
+    },
+    "src/lib/components/admin/Users.svelte": {
+      "baseline_sha256": "c45a51e631833c470b3a7c2ae4ba13edbdb7dcf16b03aa1b8289da3c42d4b635",
+      "modified_sha256": "67df1f93867f4febfcbee9fe88d5adfa0dbbd2755fee30fc2ec99e7eb0e762f2"
+    },
+    "src/lib/components/automations/ModelDropdown.svelte": {
+      "baseline_sha256": "cefdf306a6ca1fd4da44ede5e8e92daab3ce2432d5ebd16e65fe17e0fa2073ee",
+      "modified_sha256": "3e41cc0e427e195768e2101a4ead17f60e1e645c3e13494b64ca8b5c7c74e7db"
+    },
+    "src/lib/components/chat/Chat.svelte": {
+      "baseline_sha256": "70d16ef89d14ef70dac0f6b7a2e03c77a8c37e62123f3fbd89b14713042c4168",
+      "modified_sha256": "b62dac6b308731de30905686ba36659776d800c3b343bbd74ebb40af32d35e18"
+    },
+    "src/lib/components/chat/ChatPlaceholder.svelte": {
+      "baseline_sha256": "449b9c50ef6e72155433fa552aa80b172c0e0dd77e22aedc012517e0886b4fdf",
+      "modified_sha256": "be32d07dd822f48cf0dc8e1149af10331ca854f458ef8b7b87975cd2f07f7f96"
+    },
+    "src/lib/components/chat/MessageInput.svelte": {
+      "baseline_sha256": "90fb270cbf8658d1257968c4ecb8c537c36abc08430ad3c2789fbf2672d4c0b0",
+      "modified_sha256": "6680721e7a058b73a334ba5015d5e6c7d61714763522d2a190584c72916806f8"
+    },
+    "src/lib/components/chat/Navbar.svelte": {
+      "baseline_sha256": "1d10caf0699ef564fac697a0740a26e23243fe7764d8139eac315ef517b815f2",
+      "modified_sha256": "064752250ebe69bfd5a8df24fd78aed7501974f8f98f2926d5358a464bfe7105"
+    },
+    "src/lib/components/chat/Placeholder.svelte": {
+      "baseline_sha256": "99d248aea0082eaab52bb97aaf760e5fc109982a5cfd2f9821034cfbd1e8dc7a",
+      "modified_sha256": "71f5806f79a9c7e13067a2acdbfddd9f2bfcd4d4378b5977053e4a71544ce1b1"
+    },
+    "src/lib/components/chat/ShareChatModal.svelte": {
+      "baseline_sha256": "426a2895402aaa34a964734f3847aa9fed97f1054272557657fb17f1e4cd6319",
+      "modified_sha256": "b464ceef09fc8fe950ab19592cac8d5f351dc16dfc73b82c2486e417cbaa7f44"
+    },
+    "src/lib/components/common/Banner.svelte": {
+      "baseline_sha256": "46575b355bf0a5629d835f3c7e7e917152ea173ae9df3cc14fe575ce24fd9f00",
+      "modified_sha256": "2172a6ea8d8be5e5ece6016616c0fae9e390b939ca29bd93815681a1a296ffd3"
+    },
+    "src/lib/components/layout/ChatsModal.svelte": {
+      "baseline_sha256": "42db7b1f2110c40152682e301f7ea04b540c22b884d709e72f875b7b084cafd1",
+      "modified_sha256": "620c28af5e59a340a14a299c80c9c5adfeabcadf649d742ca09521a152153024"
+    },
+    "src/lib/components/layout/Sidebar.svelte": {
+      "baseline_sha256": "96ea9adfb3f4f9b25c027443a5f58707bec7c1ab39d11e5b4d3e401e68c445c1",
+      "modified_sha256": "49b8abb75f6ef82a58f5baedec8b1f136ca807cf941f33108859530bc9a3a12c"
+    },
+    "src/lib/components/workspace/Models.svelte": {
+      "baseline_sha256": "da65d99ab9ca0334a78954b3d201b14e1e4544c79e8e5bdd6f966e397e164409",
+      "modified_sha256": "7108b19b4c3fea20953bfe136b9602b87686c12fe15adf87eb571b85b037e4b6"
+    },
+    "src/lib/components/admin/Analytics/Dashboard.svelte": {
+      "baseline_sha256": "44340f4271aae3e54cc0a85208a50066749e7385e0aef9d612783624d211692e",
+      "modified_sha256": "a81ad13f87210bbb7194f2daddfea68f002f792a9bd3b5615d3b194d9b5bdbc0"
+    },
+    "src/lib/components/admin/Evaluations/Leaderboard.svelte": {
+      "baseline_sha256": "6ffcbb2430806c5fc97183947560899a5801c64ecf87c0c9295ca1b463a4bc19",
+      "modified_sha256": "db1ce524147b1568427201ab154911927e1c0c06ff6d3285df0d852a30e71965"
+    },
+    "src/lib/components/admin/Settings/Models.svelte": {
+      "baseline_sha256": "fa276621966a068c7ad2adbd86066e60fafd30196566af18cc127734e2b4ee9a",
+      "modified_sha256": "2416b81ca9b34cd6646b1079963545da12916d92f50eab0a74d6f54fb835c38b"
+    },
+    "src/lib/components/admin/Users/UserList.svelte": {
+      "baseline_sha256": "497357a45ba40bc4ffdc03d5277f74e0d8c787cda41d72eb1e1db379182c20a9",
+      "modified_sha256": "34d4ed28fe8a5fda9268dd6199a295ce4d7c44e8fd340bdd5acb07d4ec137a67"
+    },
+    "src/lib/components/channel/MessageInput/MentionList.svelte": {
+      "baseline_sha256": "ab8600ff61a47f0cedf5d38c45e5408360d3a6679c2f387dac948ba71f842502",
+      "modified_sha256": "4b4a6eb553bf13c20487e6968d9d2da77b87b13f785225a8ec7b242a54e4b457"
+    },
+    "src/lib/components/channel/Messages/Message.svelte": {
+      "baseline_sha256": "1723a100ccfe6dec9bb5165110cbb024ce683456558e69483d6b298283fae045",
+      "modified_sha256": "9cf86a42344484d6f7a63ed123bfab603c5a200645160a1da5626cc20467648b"
+    },
+    "src/lib/components/chat/Messages/Citations.svelte": {
+      "baseline_sha256": "701baff8670dfc3a505b2abbfb3d728a2a608a8ab1a92824c0b1c3baefaea677",
+      "modified_sha256": "0a0f57de398abdf6eb9aa1cbc946466c032802de2901772a8045a05160b72511"
+    },
+    "src/lib/components/chat/ModelSelector/ModelItem.svelte": {
+      "baseline_sha256": "92bc1496cc5dd675ae7c75bbd6309f6986e69cc317bfc2e7489c482b2b61a3c1",
+      "modified_sha256": "fa24bee45b46d3f8318501f74e565eb59cb1c322032ca5eb734f64e612c81fba"
+    },
+    "src/lib/components/chat/MessageInput/Commands/AtCommands.svelte": {
+      "baseline_sha256": "50de9e314adf361c732cb78a8ca6d8d4d61cf0ef35a0844192589206f5874711",
+      "modified_sha256": "e43f940eb1000a09e63207d7a4c843d74f01b0039455db12eb2cad0e68d8fac7"
+    },
+    "src/lib/components/chat/MessageInput/Commands/Models.svelte": {
+      "baseline_sha256": "1a2735311784a32fd07c4ff64e32d8b1190cbfa1308f218b0d4defc6c628b2ec",
+      "modified_sha256": "659aa39c77109be899d2eddf97ace1b590f8d2c3d233a25bfceb0de6f5c40b72"
+    },
+    "src/lib/components/layout/Sidebar/ChannelItem.svelte": {
+      "baseline_sha256": "a238fdcc43ed7b7aa1ad7d8813cb713003dee1100a2452680b348829c98c2493",
+      "modified_sha256": "2e943a36293073f46e3929134b902461de082615bf6170fc1fcb866ab25bebc9"
+    },
+    "src/lib/components/layout/Sidebar/ChannelModal.svelte": {
+      "baseline_sha256": "2adf8568efc5b750abb92570558ba927b6d0b85bb0c2470543180fa325eeb214",
+      "modified_sha256": "d2f8882690914f39edfd642389e6a74041f2eacd3d43dd10cd1bc6fb9bd83b65"
+    },
+    "src/lib/components/layout/Sidebar/ChatItem.svelte": {
+      "baseline_sha256": "d8ba0a81fecbd0156e7df73282eda965b6f61ef29d4973f71b9a344d73bd141a",
+      "modified_sha256": "dc123663489041f531cceee159c1d8a152ffff7a516b910e5f21fa76d691db2a"
+    },
+    "src/lib/components/layout/Sidebar/PinnedModelItem.svelte": {
+      "baseline_sha256": "7632cbe21b1935b4c51752c370215c7c5fe4aa7fab408acba95210c78b0b0423",
+      "modified_sha256": "88eea064f6e2c9ef29a8a2619c9c7464e2c64279096a8b8d8e68fc08605ff705"
+    },
+    "src/lib/components/layout/Sidebar/UserMenu.svelte": {
+      "baseline_sha256": "ec0c32a3b1df18f4495d1f59a818a03d9b3c852bb860deedfe81994b38b33969",
+      "modified_sha256": "501bfe930c1dbca2b0eed8ea1c7236b69e77c6c860e877a67cdfc0e217c8cdd2"
+    },
+    "src/lib/components/workspace/Models/Knowledge.svelte": {
+      "baseline_sha256": "169970064583efa11399c0cd82423454dea468582f004f04e2ecb1eafd1c5ec1",
+      "modified_sha256": "1973d9ad6b9e8c2a540ccae456a7b48c8a9cc415c501c1b4e54dde7861ae27b6"
+    },
+    "src/routes/(app)/admin/+layout.svelte": {
+      "baseline_sha256": "54cf30eb4eaf3e99552971b0ee9a485a9e0c9480be6aceb0cb4782c6a21447fa",
+      "modified_sha256": "d2f634df1050c860c0bbd7b2d5f9eccad41c633305b1c632923c3036a2cf2334"
+    },
+    "src/routes/(app)/home/+layout.svelte": {
+      "baseline_sha256": "4f3f06ec0a5e83b85026d6558c99f0b0fdbcafef4e502270e8ca14f582e9bfe2",
+      "modified_sha256": "d1f21ec7d62facf403ba99e6fa8cacffd2cc53f21b4ef1fd4af468d465a561cf"
+    },
+    "src/routes/(app)/playground/+layout.svelte": {
+      "baseline_sha256": "7a9bdc50be0479d1d8795a865a8ae10156e053ed5455fe11e03a7cc07817544b",
+      "modified_sha256": "dfa0596b6f8daedc127c0e76347770d541e31390f2a1837a7a9810782b5195b4"
+    },
+    "src/routes/(app)/workspace/+layout.svelte": {
+      "baseline_sha256": "966bcb27e08c65fce11539b3e1b2f6a87ec7dcf16e4b8d56c9c0a60f64ffbf07",
+      "modified_sha256": "b6e2de5a7b49d9655fec9c88e32f5d1406ee5cfaa9977ed62c1af5c26a3241b1"
+    },
+    "src/lib/paths.js": {
+      "baseline_sha256": null,
+      "modified_sha256": "5fdadbc8d94b32db7aa054a7c9a1ed83fb58323d86d0b15c857d06ace969710f"
+    }
+  }
+}

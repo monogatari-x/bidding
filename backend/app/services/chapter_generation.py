@@ -835,8 +835,9 @@ def _build_chapter_prompt(
     scope_section: str | None = None,
     research_section: str | None = None,
     indicator_section: str | None = None,
+    recommended_length: int | None = None,
 ) -> tuple[str, str]:
-    length_min, length_max = document_policy.length_bounds(chapter)
+    length_min, length_max = document_policy.length_bounds(chapter, recommended_length)
     system = (
         "你是水利水电工程投标技术文件（技术标）撰写专家。只输出一个合法 JSON 对象，"
         "不要 Markdown 代码块，不要解释。\n"
@@ -926,7 +927,7 @@ def _build_chapter_prompt(
         f"工程类型：{project.engineering_type}；服务阶段：{project.service_stage}",
         f"本章标题：{chapter.title}",
         f"本章目标：{chapter.objective or '（未填写）'}",
-        f"目标字数：{chapter.target_length or 1800} 字"
+        f"目标字数：{document_policy.effective_target(chapter, recommended_length)} 字"
         f"（本章参考区间 {length_min}~{length_max} 字；资料不足不得靠空话凑字）",
     ]
     if blueprint_fragment:
@@ -2974,6 +2975,7 @@ def generate_chapter(
         subsections=subsections,
         skill_fragment=skill_fragment,
         generation_brief=skill.get('generation_brief') if skill else None,
+        recommended_length=selected_guidance.get('recommended_length') if selected_guidance else None,
         blueprint_fragment=blueprint_fragment,
         prior_context=prior.get("text") or None,
         topic_requirement=topic_requirement,
@@ -3466,7 +3468,7 @@ def generate_chapter(
                 '正文残留数值替换病句，须重新生成该块。', block_id=block_id))
 
     word_count = _word_count(blocks)
-    length_min, length_max = document_policy.length_bounds(chapter)
+    length_min, length_max = document_policy.length_bounds(chapter, selected_guidance.get('recommended_length') if selected_guidance else None)
     if enforce_length and not (length_min <= word_count <= length_max):
         issues.append(
             {
@@ -3665,7 +3667,8 @@ def generate_chapter(
                            'method_topics': selected_guidance.get('method_topics', []) if selected_guidance else [],
                            'generation_brief_injected': bool(skill and skill.get('generation_brief'))},
         "document_policy": {'kind': document_policy.kind(chapter.title, chapter.section_key),
-                            'target_length': chapter.target_length, 'length_bounds': [length_min, length_max]},
+                            'target_length': document_policy.effective_target(chapter, selected_guidance.get('recommended_length') if selected_guidance else None),
+                            'requested_target_length': chapter.target_length, 'length_bounds': [length_min, length_max]},
         "method_assets": [{'block_id': b['id'], 'asset_key': b['asset_key'], 'asset_hash': b['asset_hash']}
                           for b in blocks if b.get('type') in ('equation', 'diagram')],
         "instruction": instruction,
@@ -3876,8 +3879,9 @@ def generate_all_chapters(
             )
             revision = result["revision"]
             word_count = revision.get("word_count")
+            length_range = ((revision.get('input_snapshot') or {}).get('document_policy') or {}).get('length_bounds') or document_policy.length_bounds(chapter)
             length_ok = (
-                document_policy.length_bounds(chapter)[0] <= int(word_count) <= document_policy.length_bounds(chapter)[1]
+                length_range[0] <= int(word_count) <= length_range[1]
                 if word_count is not None and chapter.level == 1
                 else None
             )

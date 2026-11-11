@@ -34,6 +34,7 @@ from app.services import chapter_generation as cg
 from app.services import scoring_classify
 from app.services import tender_structure
 from app.services import document_policy
+from app.services import skills as skill_service
 from app.services.sections import load_block_sections
 
 PROMPT_VERSION = "d9-v1"
@@ -1379,6 +1380,23 @@ def _archive_existing_chapters(
     return len(existing), marked
 
 
+def preflight_skill_bindings(chapters: list[dict], skill: dict) -> list[dict]:
+    """Reject unsupported planned chapters before archiving the user's current outline."""
+    unresolved = []
+    for item in chapters:
+        if document_policy.kind(item['title'], item.get('section_key')) == 'form':
+            continue
+        guidance = skill_service.select_chapter_guidance(item['title'], skill=skill, section_key=item.get('section_key'))
+        if guidance is None:
+            if skill['manifest'].get('require_chapter_guidance'):
+                unresolved.append({'title': item['title'], 'section_key': item.get('section_key')})
+            continue
+        recommended = guidance.get('recommended_length')
+        if recommended is not None and item.get('target_length') in (None, 3200):
+            item['target_length'] = recommended
+    return unresolved
+
+
 def _create_chapters(
     db: Session,
     user: User,
@@ -1992,6 +2010,14 @@ def generate_outline(
         )
 
     normalized = document_policy.apply_to_outline(normalized)
+    skill, skill_error = skill_service.try_load_skill(engineering_type=project.engineering_type)
+    if skill_error:
+        raise err('SKILL_UNAVAILABLE', '专业包不可用，未替换原目录；请修复后重试。', 422)
+    unsupported = preflight_skill_bindings(normalized, skill)
+    if unsupported:
+        raise err('OUTLINE_GUIDANCE_UNRESOLVED',
+                  '新目录包含尚未绑定专业指引的章节，未替换原目录；请先核对目录依据与专业包。',
+                  422, {'chapters': unsupported})
     archived, revisions_marked = _archive_existing_chapters(db, project.id)
     created = _create_chapters(db, user, project, normalized, warnings)
     if not created:

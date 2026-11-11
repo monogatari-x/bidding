@@ -37,8 +37,8 @@ def test_safety_profile_opt_in_by_guidance_and_file(package):
     assert sg.professional_sections(changed, project, chapter)[0]['title'] == '临水作业安全'
     assert sg.professional_sections(changed, project, S(title='拟投入的勘察设计人员', section_key='content:6')) is None
     assert sg.professional_sections(changed, project, S(title='后续服务人员安排', section_key='content:11')) is None
-    # Explicit scoring bindings retain priority even when a title contains safety.
-    assert sg.professional_sections(changed, project, S(title='勘察设计安全保证措施', section_key='scoring:1')) != [{'title': '临水作业安全', 'point': '风险、措施、停作和监护'}]
+    # Tender ordinals cannot override the chapter's actual purpose.
+    assert sg.professional_sections(changed, project, S(title='勘察设计安全保证措施', section_key='scoring:1')) == [{'title': '临水作业安全', 'point': '风险、措施、停作和监护'}]
 
 
 @pytest.mark.parametrize('invalid', ['{}', '[]', '- title: 安全\n', '- point: 只有要点\n', '- bad\n'])
@@ -55,9 +55,12 @@ def test_safety_upfront_brief_does_not_leak_to_overview_or_personnel(package):
     assert loaded['generation_brief'].strip() in skills.build_prompt_fragment(loaded, '勘察设计安全保证措施')
     for title in ('工程概况', '拟投入的勘察设计人员'):
         assert skills.generation_for_chapter(loaded, title)['generation_brief'] == ''
-    # Adding the optional safety card never shifts the old five explicit scoring keys.
-    for key, value in skills.SCORING_SECTION_MAP.items():
-        assert skills.select_chapter_guidance('勘察设计安全保证措施', skill=loaded, section_key=key)['key'] == value
+    # Reordering scoring items never changes the semantic card or leaks a brief.
+    for index in range(1, 6):
+        key = f'scoring:{index}'
+        assert skills.select_chapter_guidance('勘察设计安全保证措施', skill=loaded, section_key=key)['key'] == 'safety'
+        for title in ('工程概况', '拟投入的勘察设计人员'):
+            assert skills.generation_for_chapter(loaded, title, section_key=key)['generation_brief'] == ''
 
 
 @pytest.mark.parametrize('title', ['测量踏勘与临水岸坡作业安全', '勘察设计成果的安全控制', '安全责任与人员交底'])
