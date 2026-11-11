@@ -1,7 +1,7 @@
 """应用入口。POC D1：健康检查 + 项目/标段/成果包接口 + 统一错误 + 预置账号。"""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -51,6 +51,13 @@ def create_app() -> FastAPI:
     app.add_exception_handler(StarletteHTTPException, errors.http_exception_handler)
     app.add_exception_handler(RequestValidationError, errors.validation_exception_handler)
     app.add_exception_handler(Exception, errors.unhandled_exception_handler)
+
+    from app.auth import get_current_user
+
+    @app.get("/api/v1/auth/me")
+    def auth_me(user=Depends(get_current_user)):
+        return {"id": str(user.id), "account": user.account, "display_name": user.display_name,
+                "tenant_id": str(user.tenant_id)}
 
     @app.get("/healthz")
     def healthz():

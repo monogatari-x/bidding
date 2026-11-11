@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSessionStore } from '../stores/session'
 import PageShell from '../components/PageShell.vue'
-import { apiFetch, apiUrl } from '../api/client'
+import { apiFetch, apiUrl , authHeaders } from '../api/client'
 
 const route = useRoute()
 const session = useSessionStore()
@@ -154,7 +154,7 @@ async function download(item) {
   error.value = ''
   try {
     const resp = await fetch(apiUrl(item.download_url), {
-      headers: { 'X-POC-User': localStorage.getItem('pocUser') || 'alice' },
+      headers: { ...authHeaders() },
     })
     if (!resp.ok) {
       let body = null

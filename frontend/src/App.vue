@@ -1,8 +1,15 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { apiFetch } from './api/client'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from './stores/session'
 
+const identityReady = ref(false)
+const identityError = ref('')
+onMounted(async () => {
+  try { const me = await apiFetch('/api/v1/auth/me'); session.user = me.display_name; identityReady.value = true }
+  catch (e) { identityError.value = e.message || '请先登录工作台' }
+})
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
@@ -36,6 +43,7 @@ function switchLot(code) {
 <template>
   <div class="shell">
     <header class="topbar">
+      <a class="workbench-return" href="/apps/workbench/internal-systems">← 返回工作台</a>
       <span class="crumb">技术标 / {{ route.meta?.title || '项目工作流' }}</span>
       <span class="ctx">当前标段
         <select :value="session.lotCode" @change="switchLot($event.target.value)">
@@ -49,7 +57,7 @@ function switchLot(code) {
           <b>{{ n.code }}</b> {{ n.label }}
         </router-link>
       </nav>
-      <main class="main"><div class="content"><router-view /></div></main>
+      <main class="main"><div class="content"><router-view v-if="identityReady" /><p v-else role="status">{{ identityError || '正在核对工作台登录…' }} <a v-if="identityError" href="/apps/workbench/auth">前往工作台登录</a></p></div></main>
     </div>
     <footer class="foot">技术标 POC：PDF 文字层与扫描页 OCR 已接入；DOCX 解析、版本链与异步任务为预留项。</footer>
   </div>
@@ -76,4 +84,11 @@ body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f
 *{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:14px/1.55 "Microsoft YaHei","PingFang SC",Arial,sans-serif}
 .shell{display:flex;flex-direction:column;height:100vh}.topbar{height:66px;flex:none;background:#fff;border-bottom:1px solid var(--line);padding:0 30px}.topbar .crumb{font-size:13px;color:var(--muted)}.ctx{display:flex;align-items:center;gap:10px}.topbar .ctx{color:var(--muted)}.topbar select{border:1px solid var(--line);border-radius:8px;padding:8px 28px 8px 10px;color:var(--ink);background:#fff}.body{display:flex;flex:1;min-height:0;overflow:hidden}.sidenav{flex:none;width:238px;background:var(--navy);border:0;padding:22px 14px}.sidenav:before{content:'水利投标 AI';display:block;color:#fff;font-weight:700;font-size:15px;padding:0 10px 5px}.nav-item{color:#c9dce5;border-radius:9px;padding:10px 12px;margin:3px 0}.nav-item:hover,.nav-item.active{background:#244b65;color:#fff}.main{min-width:0;flex:1;overflow:auto}.content{padding:24px 30px 40px;max-width:1600px;margin:auto;width:100%}.foot{display:none}
 @media(max-width:720px){.shell{display:block;height:auto}.body{display:block;overflow:visible}.sidenav{width:100%;padding:12px}.nav-item{display:inline-block}.main{overflow:visible}.content{padding:16px 12px}.topbar{padding:0 14px}}
+</style>
+
+<style>
+.workbench-return { color: var(--blue, #176b87); text-decoration: none; white-space: nowrap; border-radius: 6px; padding: 4px; }
+.workbench-return:hover { text-decoration: underline; }
+.workbench-return:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.topbar { gap: 12px; flex-wrap: wrap; min-height: 66px; height: auto; padding-top: 8px; padding-bottom: 8px; }
 </style>

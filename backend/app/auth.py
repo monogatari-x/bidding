@@ -7,6 +7,7 @@ server_scope 永远来自服务端身份，不信任请求体里的 tenant_id/us
 from fastapi import Depends, Request
 
 from app.db import get_db
+from app.config import settings
 from app.errors import err
 from app.models import User
 
@@ -15,6 +16,11 @@ ROLE_LEVEL = {"reviewer": 1, "writer": 2, "owner": 3, "admin": 3}
 
 
 def get_current_user(request: Request, db=Depends(get_db)) -> User:
+    if settings.auth_mode == "workbench":
+        from app.workbench_auth import get_workbench_user
+        return get_workbench_user(request, db)
+    if settings.auth_mode != "poc":
+        raise err("AUTH_CONFIGURATION", "登录配置不可用", 503)
     account = request.headers.get("x-poc-user", "")
     if not account:
         raise err("UNAUTHENTICATED", "未提供认证信息", 401)

@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 // POC 会话桩：当前项目/标段/成果包/用户。D2+ 接真实登录与项目列表后替换数据来源。
 export const useSessionStore = defineStore('session', {
   state: () => ({
-    user: 'alice',
+    user: '',
     projectId: '',
     lotCode: 'LOT-A',
     packageId: '',

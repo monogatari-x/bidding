@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch, onBeforeUnmount, h } from 'vue'
-import { apiUrl } from '../api/client'
+import { apiUrl , authHeaders } from '../api/client'
 const props = defineProps({ block: { type: Object, required: true }, revisionId: { type: String, required: true } })
 const imageUrl = ref('')
 const error = ref('')
@@ -19,7 +19,7 @@ watch(() => [props.revisionId, props.block.id, props.block.asset_hash], async ()
   const request = controller = new AbortController()
   try {
     const response = await fetch(apiUrl(`/api/v1/chapter-revisions/${props.revisionId}/assets/${encodeURIComponent(props.block.id)}.png`), {
-      signal: request.signal, headers: { 'X-POC-User': localStorage.getItem('pocUser') || 'alice' },
+      signal: request.signal, headers: { ...authHeaders() },
     })
     if (!response.ok) throw new Error(`图示读取失败（${response.status}）`)
     const blob = await response.blob()

@@ -18,8 +18,13 @@ export class ApiError extends Error {
   }
 }
 
+export function authHeaders() {
+  const token = localStorage.getItem('token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 export async function apiFetch(path, options = {}) {
-  const headers = { 'Content-Type': 'application/json', 'X-POC-User': localStorage.getItem('pocUser') || 'alice', ...(options.headers || {}) }
+  const headers = { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) }
   const resp = await fetch(apiUrl(path), { ...options, headers })
   let body = null
   try { body = await resp.json() } catch { /* 非 JSON 响应 */ }
