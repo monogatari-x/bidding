@@ -85,6 +85,12 @@ def _ensure_columns() -> None:
         "export_jobs": {
             "snapshot": "JSON",
         },
+        # D 包：OCR 结构化输出列（ocr-worker；可空、向后兼容，旧库补列可重复执行）
+        "source_blocks": {
+            "markdown": "TEXT",
+            "html_tables": "JSON",
+            "blocks_json": "JSON",
+        },
     }
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())

@@ -240,6 +240,8 @@ def run(task_id):
 
 
 def run_ocr(db, task):
+    if settings.ocr_worker_url:
+        return run_ocr_worker(db, task)
     version = db.get(DocumentVersion, task.document_version_id)
     pages = remaining_pages(db, version.id)
     update_progress(db, task, stage='本地OCR初始化', total=len(pages), done=0); db.commit()
@@ -304,6 +306,85 @@ def run_ocr(db, task):
                     proc.wait(timeout=10)
                 ocr_run.status = 'needs_review'; db.commit()
                 raise
+
+
+def run_ocr_worker(db, task):
+    """D 包：OCR 走常驻 GPU 解析服务（ocr-worker，异步作业 + 逐页检查点）。
+
+    与 legacy 路径的语义对齐：逐页落 SourceBlock、review_page_nos 随进度收缩、
+    900s 整任务预算、部分失败保留已完成页并标 needs_review；worker 不可用/
+    超时/取消均显式失败，绝不静默回退成无结构结果。
+    """
+    from app.services import ocr_client
+
+    version = db.get(DocumentVersion, task.document_version_id)
+    pages = remaining_pages(db, version.id)
+    update_progress(db, task, stage='GPU解析服务初始化', total=len(pages), done=0); db.commit()
+    if not pages:
+        return
+    ocr_run = ParseRun(tenant_id=task.tenant_id, document_version_id=version.id,
+        parser_id='ocr-worker', parser_version=f'pp-structurev3@{settings.ocr_worker_mode}',
+        config_hash='mode=%s' % settings.ocr_worker_mode,
+        status='running', total_pages=len(pages), parsed_pages=0, failed_pages=0, blank_pages=0,
+        review_page_nos=pages, errors=[], created_by=task.created_by)
+    db.add(ocr_run); db.commit()
+    try:
+        pdf_bytes = open_object(version.object_key)
+        job_id = ocr_client.submit(pdf_bytes, pages)
+    except ocr_client.OcrWorkerError as exc:
+        ocr_run.status = 'needs_review'
+        ocr_run.errors = [{'page_no': 0, 'code': exc.code, 'message': str(exc)[:200]}]
+        db.commit()
+        raise RuntimeError(exc.code) from exc
+    update_progress(db, task, stage='GPU解析进行中', ocr_job=job_id); db.commit()
+    ocr_run.config_hash = f'worker:{job_id};mode={settings.ocr_worker_mode}'; db.commit()
+
+    started, saved, failed = time.monotonic(), set(), {}
+    try:
+        while True:
+            record = ocr_client.get_job(job_id)
+            update_progress(db, task, stage=f"GPU解析进行中（{record['progress']['done']}/{record['progress']['total']}）",
+                            done=record['progress']['done'], total=record['progress']['total']); db.commit()
+            for number, result in ocr_client.result_pages(job_id).items():
+                number = int(number)
+                if number in saved or number not in pages:
+                    continue
+                saved.add(number)
+                if result.get('status') != 'ok':
+                    failed[number] = result.get('error', {}).get('code', 'OCR_PAGE_ERROR')
+                    ocr_run.failed_pages += 1
+                    ocr_run.errors = [*(ocr_run.errors or []), {'page_no': number, 'code': failed[number]}]
+                else:
+                    text = str(result.get('text') or '')
+                    db.add(SourceBlock(tenant_id=task.tenant_id, parse_run_id=ocr_run.id,
+                        document_version_id=version.id, page_no=number, block_type='ocr_page', text=text,
+                        markdown=result.get('markdown'), html_tables=result.get('html_tables'),
+                        blocks_json=result.get('blocks'),
+                        content_sha256=hashlib.sha256(text.encode()).hexdigest(),
+                        extraction_quality='ocr_structured', created_by=task.created_by))
+                    ocr_run.parsed_pages += 1
+                ocr_run.review_page_nos = [p for p in pages if p not in saved or p in failed]
+                update_progress(db, task, done=len(saved)); db.commit()
+            if record['state'] in ('completed', 'partial', 'failed', 'cancelled'):
+                break
+            if time.monotonic() - started > settings.ocr_worker_timeout_seconds:
+                raise RuntimeError('OCR_TIMEOUT')
+            time.sleep(2.0)
+        if record['state'] == 'failed':
+            code = (record.get('error') or {}).get('code', 'OCR_WORKER_ERROR')
+            raise RuntimeError(code if re.fullmatch('[A-Z_]+', code) else 'OCR_WORKER_ERROR')
+        if record['state'] == 'cancelled':
+            raise RuntimeError('OCR_CANCELLED')
+        if len(saved) != len(pages) or ocr_run.failed_pages:
+            raise RuntimeError('OCR_INCOMPLETE')
+        ocr_run.status = 'succeeded'; ocr_run.review_page_nos = []; db.commit()
+    except BaseException:
+        try:
+            ocr_client.cancel(job_id)  # 释放 GPU 队列（worker 侧已完成页与缓存保留）
+        except Exception:
+            pass
+        ocr_run.status = 'needs_review'; db.commit()
+        raise
 
 
 PROMPT = '''你是水利勘察设计招标资料抽取器。只根据本次原文，不补写、不猜测、不改变数字。

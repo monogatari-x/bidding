@@ -233,6 +233,11 @@ class SourceBlock(TimestampMixin, Base):
     bbox: Mapped[list | None] = mapped_column(JSON, nullable=True)
     block_type: Mapped[str] = mapped_column(String(20), default="page")
     text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # D 包：OCR 结构化输出（ocr-worker）。text 恒为权威引用文本（线性化），
+    # 与下游 quote 校验同口径；markdown/html/blocks 为辅助视图，供人复核与后续消费。
+    markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    html_tables: Mapped[dict | None] = mapped_column(JSON, nullable=True)   # {table_1: '<table>…</table>'}
+    blocks_json: Mapped[list | None] = mapped_column(JSON, nullable=True)   # 版面块（bbox/table cells/crop_ref/review）
     content_sha256: Mapped[str] = mapped_column(String(64))
     extraction_quality: Mapped[str] = mapped_column(String(20), default="textlayer")
     __table_args__ = (

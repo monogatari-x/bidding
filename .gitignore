@@ -43,3 +43,10 @@ workbench/evidence/w6/*real-project*
 
 # 个人工作台线整体不同步（9.5GB 备份/语料，且与工作台会话并行推进）
 workbench/
+
+# OCR 挑战集与验证产物（含客户资料原件，绝不入库）
+ocr-worker/work/
+work/
+
+# 本地运行时对象存储
+var/

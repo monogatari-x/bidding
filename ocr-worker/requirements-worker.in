@@ -1,0 +1,6 @@
+# ocr-worker 服务层依赖（paddle 三件套在 Dockerfile 内从官方源单独锁定安装）
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+python-multipart>=0.0.9
+pypdfium2>=4.30
+pillow>=10.4
