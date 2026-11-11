@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.errors import err
-from app.llm import AnthropicCompatClient, LLMError
+from app.llm import AnthropicCompatClient, LLMError, quality_client
 from app.models import (
     Chapter,
     ChapterRevision,
@@ -51,6 +51,7 @@ from app.services import scope_lock
 from app.services import skills as skill_service
 from app.services import style_lint
 from app.services import topic_coverage
+from app.services import document_policy
 
 logger = logging.getLogger(__name__)
 
@@ -210,6 +211,7 @@ def _call_json(
             validator(data)
             return data, {
                 "model": model,
+                "requested_model": getattr(client, 'model', ''),
                 "input_tokens": total_in,
                 "output_tokens": total_out,
                 "retries": transport_retry + repair_retry,
@@ -479,7 +481,7 @@ def generate_outline(
 
     by_id = {str(r.id): r for r in whitelist}
     system, prompt = _build_outline_prompt(project, whitelist)
-    client = AnthropicCompatClient()
+    client = quality_client(AnthropicCompatClient)
     data, usage = _call_json(client, system, prompt, _outline_validator, purpose="outline")
 
     # 模型调用期间目录可能已被人工确认：返回前重新检查，绝不覆盖已确认目录
@@ -770,6 +772,7 @@ def serialize_chapter(db: Session, chapter: Chapter, latest: ChapterRevision | N
         "requirement_count": len(chapter.requirement_revision_ids or []),
         "owner_id": str(chapter.owner_id) if chapter.owner_id else None,
         "target_length": chapter.target_length,
+        "generation_kind": document_policy.kind(chapter.title, chapter.section_key),
         "status": chapter.status,
         "archived": bool(chapter.archived),
         # D11：目录来源（评标办法/投标文件格式/历史方案结构/标准章节库）
@@ -833,6 +836,7 @@ def _build_chapter_prompt(
     research_section: str | None = None,
     indicator_section: str | None = None,
 ) -> tuple[str, str]:
+    length_min, length_max = document_policy.length_bounds(chapter)
     system = (
         "你是水利水电工程投标技术文件（技术标）撰写专家。只输出一个合法 JSON 对象，"
         "不要 Markdown 代码块，不要解释。\n"
@@ -847,7 +851,7 @@ def _build_chapter_prompt(
         "   - 招标文件原文要求/评分标准 → normative_requirement，填 source_ids；\n"
         "   - 项目既有条件/规模/工期/金额/日期 → project_fact，填 fact_refs；\n"
         "   - 公司能力/业绩 → corporate_capability，填 fact_refs。\n"
-        "2.0 公开资料引用（仅工程概况型章节、仅区域背景）：凡段落中出现来自公开资料的具体数值"
+        "2.0 公开资料引用（工程概况或总体方案中的区域现状、仅区域背景）：凡段落中出现来自公开资料的具体数值"
         "（气温、降水、面积、海拔、人口、产值、年份等），必须在该段 claims 里写一条 "
         "claim_type=regional_background、quote_type=paraphrase、source_ids=[\"public:<来源ID>\"] 的 claim"
         "（来源ID 见【本章公开资料来源】）。统计指标注明统计年度，发布机构与网页信息保留在引用及出处附注中，"
@@ -879,18 +883,19 @@ def _build_chapter_prompt(
         "5. requirement_responses 必须覆盖本章每一条要求，coverage 为 "
         "addressed/partial/unaddressed。\n"
         "6. 如果给出“本章二级小节”，必须按顺序用小节标题（heading level=2）标出；"
-        "每个小节至少 3 段实质内容、合计不少于 350 个中文字符；不得只写标题或空话。\n"
-        "7. 一级章节正文合计 2500~4000 个中文字符（不含标题编号），不得少于 2500 字；"
-        "写足内容，但不要重复堆砌。小节较多时每节 350~500 字，确保全章达标。\n"
+        "小节篇幅与论述任务及证据相称，解释判断依据、适用条件和措施之间的关系；"
+        "不固定段数，不以流程清单、重复内容或虚构现状填充小节。\n"
+        f"7. 本章篇幅参考 {length_min}~{length_max} 个字符，随本章类型和材料深度安排；"
+        "篇幅不能代替实质响应，证据不足时列清影响，不得为了字数编造或重复。\n"
         "8. 投标人自主配置的人员数量、设备数量、工作频次、天数等如果没有事实依据，"
-        "不要写具体数字，改用文字描述（如“按项目需要配置”“按合同约定”），"
-        "否则会被拦截并要求重新生成。\n"
+        "不要猜写数字；说明岗位、设备功能或响应安排怎样服务于具体任务，"
+        "缺少投标前必备证明时列入open_questions，不用“按项目需要配置”“按合同约定”填空。\n"
         "9. 若给出“前情摘要”，禁止重复其中出现过的表述与要点；确需呼应时只用一句话衔接并指出所在章。\n"
         "10. 禁止元叙述与自证句：不得以“本章…”“本节将…”“响应性说明”开头，不得写"
         "“不替代正式设计文件”“上述数据是编制的基本依据”等免责/自证句；首句直接进入实质内容。\n"
         "11. 占位符不入正文：【待核实】【待确认】只能出现在 open_questions 清单；正文需要该数值时"
         "删除没有依据的语句，并把资料缺口列入open_questions；不得用合同措辞机械替换数字。单段最多 3 个事实引用，"
-        "禁止“工程名称：X；编号：Y；地址：Z”式清单罗列；每段一个中心句 + 2~4 句支撑。\n"
+        "禁止“工程名称：X；编号：Y；地址：Z”式清单罗列；段落长度服从论述需要，不机械限定句数或重复同一格式。\n"
         "12. 像正式方案一样直接叙述事实、问题和工作：去掉反复交代取数过程与资料状态的开场白；"
         "不输出“资料依据不足，本段需重新生成”等内部错误文字。无依据的料场、接口、现状结论不写，"
         "资料缺口列入open_questions。必要技术条件写成可执行的调查、计算、比较和确定路径，"
@@ -922,7 +927,7 @@ def _build_chapter_prompt(
         f"本章标题：{chapter.title}",
         f"本章目标：{chapter.objective or '（未填写）'}",
         f"目标字数：{chapter.target_length or 1800} 字"
-        f"（若为一级章节，正文须在 {MIN_CHAPTER_WORDS}~{MAX_CHAPTER_WORDS} 字）",
+        f"（本章参考区间 {length_min}~{length_max} 字；资料不足不得靠空话凑字）",
     ]
     if blueprint_fragment:
         lines.extend(["", blueprint_fragment])
@@ -2674,6 +2679,11 @@ def generate_chapter(
     if project is None:
         raise err("NOT_FOUND", "项目不存在", 404)
 
+    if document_policy.kind(chapter.title, chapter.section_key) == 'form':
+        raise err('FORM_TEMPLATE_REQUIRED',
+                  '本条目属于格式文书，请使用本次采购原始模板填写企业、人员或报价数据；不能生成说明性正文。',
+                  422, {'generation_kind': 'form', 'chapter_id': str(chapter.id)})
+
     as_of = chapter_research.effective_cutoff(project, as_of)
     instruction = (instruction or "").strip() or None
     if instruction and len(instruction) > 4000:
@@ -2762,16 +2772,23 @@ def generate_chapter(
     scope_section = scope_lock.prompt_section(scope_fact_list, project.service_stage) or None
     foreign_whitelist = foreign_entity.build_whitelist(db, project)
 
-    # ---- D14：加载专业能力包（缺失时只回退，不阻断生成） ----
-    skill, skill_error = skill_service.try_load_skill(root=evaluation_skill_root)
+    # Load the professional package; only an explicitly pinned type fallback is allowed.
+    skill, skill_error = skill_service.try_load_skill(root=evaluation_skill_root, engineering_type=project.engineering_type)
     if evaluation_skill_root is not None and skill_error:
         raise err('SKILL_EVALUATION_INVALID', '指定的评测Skill无效，已中止；不能用缺失规则的结果代替候选评测。', 422)
     if skill_error:
-        warnings.append(skill_error)
-        skill_fragment = None
-        skill_versions: dict[str, str] = {}
-        skill_name = None
+        raise err('SKILL_UNAVAILABLE', '专业包不可用，已停止生成；不能以通用正文代替专业方案。', 422)
     else:
+        if skill.get('fallback_from'):
+            warnings.append(f"当前工程类型沿用已核验的专业包{skill['version']}；未套用河道候选方法。")
+        allowed_types = skill['manifest'].get('engineering_types')
+        if allowed_types and project.engineering_type not in allowed_types:
+            raise err('SKILL_SCOPE_MISMATCH', '当前专业包候选尚未覆盖该工程类型，已停止生成。', 422)
+        guidance = skill_service.select_chapter_guidance(chapter.title, skill=skill, section_key=chapter.section_key)
+        if not guidance and skill['manifest'].get('require_chapter_guidance'):
+            raise err('SKILL_GUIDANCE_UNRESOLVED',
+                      '本章尚未匹配到专业指引，已停止生成；请先核对章节用途和专业包绑定。',
+                      422, {'chapter_title': chapter.title, 'section_key': chapter.section_key})
         skill = skill_service.generation_for_chapter(skill, chapter.title, section_key=chapter.section_key)
         skill_fragment = skill_service.build_prompt_fragment(
             skill, chapter.title, section_key=chapter.section_key
@@ -3033,7 +3050,7 @@ def generate_chapter(
             "adopted_source_bindings": adopted_bindings,
         }
 
-    client = AnthropicCompatClient()
+    client = quality_client(AnthropicCompatClient)
     # 显式按节生成仍经过下面完整的来源、数值、范围与文风检查。
     sectional = bool((use_professional or (instruction and "按专业小节生成" in instruction)) and sub_outline.get("sections"))
     if sectional:
@@ -3449,29 +3466,32 @@ def generate_chapter(
                 '正文残留数值替换病句，须重新生成该块。', block_id=block_id))
 
     word_count = _word_count(blocks)
-    if enforce_length and not (MIN_CHAPTER_WORDS <= word_count <= MAX_CHAPTER_WORDS):
+    length_min, length_max = document_policy.length_bounds(chapter)
+    if enforce_length and not (length_min <= word_count <= length_max):
         issues.append(
             {
                 "code": "CHAPTER_LENGTH_OUT_OF_RANGE",
                 "severity": "minor",
                 "message": (
                     f"本章正文 {word_count} 字，不在目标区间 "
-                    f"{MIN_CHAPTER_WORDS}~{MAX_CHAPTER_WORDS} 字内，请补充或精简后复核。"
+                    f"{length_min}~{length_max} 字内，请按实质内容复核。"
                 ),
                 "detail": {
                     "word_count": word_count,
-                    "min": MIN_CHAPTER_WORDS,
-                    "max": MAX_CHAPTER_WORDS,
+                    "min": length_min,
+                    "max": length_max,
                 },
             }
         )
         warnings.append(
             f"本章正文 {word_count} 字，低于/超出目标区间 "
-            f"{MIN_CHAPTER_WORDS}~{MAX_CHAPTER_WORDS} 字。"
+            f"{length_min}~{length_max} 字。"
         )
 
     # ---- D14：专业包确定性审查规则（只提示，不改写正文） ----
     if skill is not None:
+        from app.services import professional_checks
+        issues.extend(professional_checks.standards_issues(chapter, blocks, claims, evidence_blocks, skill=skill, as_of=as_of))
         skill_issues = skill_service.review_generated_content(skill, blocks, claims)
         if skill_issues:
             issues.extend(skill_issues)
@@ -3500,7 +3520,8 @@ def generate_chapter(
     if research.triggered:
         if research.ok:
             covered_text = "\n".join(block.get("text") or "" for block in blocks if isinstance(block, dict))
-            for topic in ("位置", "地形", "气候", "水文", "资源", "社会经济"):
+            expected_topics = ('位置', '地形', '水文') if '总体方案' in chapter.title else ("位置", "地形", "气候", "水文", "资源", "社会经济")
+            for topic in expected_topics:
                 if topic not in covered_text:
                     research_missing_topics.append(topic)
             if research_missing_topics:
@@ -3531,6 +3552,23 @@ def generate_chapter(
                     },
                 )
             )
+
+    quality_review = {'attempted': False, 'automatic_approval': False}
+    if skill and selected_guidance and selected_guidance['key'] in skill.get('quality_review_chapters', []):
+        from app.services import proposal_quality
+        quality_review['attempted'] = True
+        try:
+            quality_data, quality_usage = proposal_quality.audit(
+                client, chapter, blocks, facts, requirements, evidence_blocks, skill=skill)
+            quality_review.update(findings=quality_data['findings'], usage=quality_usage)
+            issues.extend(proposal_quality.issues_from_findings(quality_data))
+            for key in ('input_tokens', 'output_tokens', 'retries'):
+                usage[key] = int(usage.get(key) or 0) + int(quality_usage.get(key) or 0)
+        except (LLMError, ValueError, json.JSONDecodeError) as exc:
+            quality_review['error_code'] = getattr(exc, 'code', type(exc).__name__)
+            issues.append(issue_state.make_issue('PROPOSAL_QUALITY_REVIEW_FAILED', 'blocker',
+                '专业成稿审读未完成，须重新审读；不能以生成成功替代成稿合格。'))
+        save_diagnostic('proposal-quality-review', quality_review)
 
     final_style_hits = generation_style_review.hits(blocks, skill.get('generation_review_phrases') or []) if skill else {}
     for bid, reasons in style_review.get('remaining',{}).items():
@@ -3596,6 +3634,7 @@ def generate_chapter(
         "adopted_source_bindings": adopted_bindings,
         "numeric_repair": numeric_repair,
         "generation_style_review": style_review,
+        "proposal_quality_review": quality_review,
         "as_of": as_of,
         "personnel_query": {"person_ids": personnel_candidates['person_ids'],
                             "candidate_count": len(personnel_candidates['items']),
@@ -3604,6 +3643,7 @@ def generate_chapter(
         "fact_revision_ids": [str(f.id) for f in facts],
         "source_block_ids": [str(b.id) for b in evidence_blocks],
         "model": usage["model"],
+        "requested_model": usage.get('requested_model') or getattr(client, 'model', ''),
         "prompt_hash": _sha256(system + "\n" + prompt),
         "schema_version": SCHEMA_VERSION,
         "scope_hash": _sha256(
@@ -3617,8 +3657,15 @@ def generate_chapter(
         ),
         "skill_versions": skill_versions,
         "skill_content_hash": skill['content_hash'] if skill else None,
+        "skill_fallback_from": skill.get('fallback_from') if skill else None,
         "skill_evaluation_mode": evaluation_skill_root is not None,
         "skill_name": skill_name,
+        "skill_guidance": {'key': selected_guidance['key'] if selected_guidance else None,
+                           'title': chapter.title, 'section_key': chapter.section_key,
+                           'method_topics': selected_guidance.get('method_topics', []) if selected_guidance else [],
+                           'generation_brief_injected': bool(skill and skill.get('generation_brief'))},
+        "document_policy": {'kind': document_policy.kind(chapter.title, chapter.section_key),
+                            'target_length': chapter.target_length, 'length_bounds': [length_min, length_max]},
         "method_assets": [{'block_id': b['id'], 'asset_key': b['asset_key'], 'asset_hash': b['asset_hash']}
                           for b in blocks if b.get('type') in ('equation', 'diagram')],
         "instruction": instruction,
@@ -3830,7 +3877,7 @@ def generate_all_chapters(
             revision = result["revision"]
             word_count = revision.get("word_count")
             length_ok = (
-                MIN_CHAPTER_WORDS <= int(word_count) <= MAX_CHAPTER_WORDS
+                document_policy.length_bounds(chapter)[0] <= int(word_count) <= document_policy.length_bounds(chapter)[1]
                 if word_count is not None and chapter.level == 1
                 else None
             )

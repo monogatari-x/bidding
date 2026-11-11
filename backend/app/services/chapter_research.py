@@ -80,7 +80,12 @@ def should_research(chapter, skill: dict | None) -> bool:
         return False
     if not getattr(settings, "research_tool_budget", 8):
         return False
-    return is_overview_chapter(chapter, skill)
+    if is_overview_chapter(chapter, skill):
+        return True
+    if skill:
+        guidance = skill_service.select_chapter_guidance(chapter.title, skill=skill, section_key=getattr(chapter, 'section_key', None))
+        return bool(guidance and guidance['key'] in skill['manifest'].get('research_chapters', []))
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -89,7 +94,7 @@ def should_research(chapter, skill: dict | None) -> bool:
 
 RESEARCH_SYSTEM = (
     "你是水利工程投标文件的资料检索助手，只能使用提供的只读工具（search_web / fetch_url）。\n"
-    "任务：为工程概况章节取得可回查的区域背景公开资料，覆盖位置境域、地形地貌、气候、水文、"
+    "任务：按本次章节的检索范围取得可回查的区域背景公开资料；工程概况可覆盖位置境域、地形地貌、气候、水文、"
     "矿产、水能、土地与生物资源、历史文化、产业特色、政府政策、政绩民生、社会经济。\n"
     "硬约束：\n"
     "1. 只检索公开区域资料，优先政府、统计、气象、水利、地方志原文；不得发送招标文件原文、企业秘密或个人信息；\n"
@@ -104,6 +109,14 @@ RESEARCH_SYSTEM = (
 
 
 def _research_prompt(project: Project, chapter, as_of: str | None) -> str:
+    if '总体方案' in chapter.title:
+        return '\n'.join([
+            f'项目：{project.name}；工程类型：{project.engineering_type}；章节：{chapter.title}；编制截止日期：{as_of}。',
+            '只检索有助于本工程认识的工程所在位置、河流水系、当地治理规划和公开治理资料，优先政府及水利部门原文。',
+            '逐项核对地区与河流同名问题。区域地质、山洪一般特征不得推成项目现场结论；公开背景不能替代勘察、设计参数或合同规模。',
+            '不要扩展到GDP、矿产、文化等无关背景。只接纳截止日前资料；关键事实读取原文并留机构、日期、URL、原句。缺失如实记录。',
+            f'只用只读工具，工具预算{settings.research_tool_budget}次，最多{settings.research_max_rounds}轮；取得相关证据后停止。',
+        ])
     return "\n".join([
         f"项目名称：{project.name}",
         f"工程类型：{project.engineering_type}；服务阶段：{project.service_stage}",

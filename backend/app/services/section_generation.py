@@ -111,6 +111,19 @@ def validate_business_tables_and_bases(data, section):
 
 def professional_sections(skill, project, chapter):
     """按章节职责和工程类型选取已版本化的专业目录。"""
+    # Profiles belong to semantic chapter cards, never to tender-specific numbers.
+    if skill:
+        from app.services import skills as skill_service
+        guidance = skill_service.select_chapter_guidance(chapter.title, skill=skill, section_key=getattr(chapter, 'section_key', None))
+        profile_file = guidance.get('section_profile_file') if guidance else None
+        if profile_file:
+            import yaml
+            sections = yaml.safe_load((Path(skill['root']) / profile_file).read_text('utf-8'))
+            if not isinstance(sections, list) or not sections or any(not isinstance(s, dict) or not s.get('title') or not s.get('point') for s in sections):
+                raise ValueError('章节专业目录须为非空标题及要点列表')
+            for section in sections:
+                section['guide'] = '\n\n'.join(str(skill['method_topics'][t]) for t in section.get('method_topics', []))
+            return sections
     if skill:
         from app.services import skills as skill_service
         guidance = skill_service.select_chapter_guidance(
@@ -182,7 +195,7 @@ def merge_sections(parts):
 
 def generate_sections(call, client, system, prompt, sections, validator, *, checkpoint_dir=None):
     parts = []
-    usage = {'input_tokens': 0, 'output_tokens': 0, 'retries': 0, 'model': '', 'structure_normalizations': []}
+    usage = {'input_tokens': 0, 'output_tokens': 0, 'retries': 0, 'model': '', 'requested_model': getattr(client, 'model', ''), 'structure_normalizations': []}
     # 输入及模型共同绑定断点，资料/指令/技能改变后不得复用旧小节。
     digest = hashlib.sha256(json.dumps([SECTION_PROTOCOL_VERSION, system, prompt, sections, getattr(client, 'model', '')], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     directory = Path(checkpoint_dir) / digest if checkpoint_dir else None

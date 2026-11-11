@@ -18,7 +18,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.llm import AnthropicCompatClient, LLMError
+from app.llm import AnthropicCompatClient, LLMError, quality_client
 from app.models import Chapter, Project
 from app.services import blueprint as blueprint_service
 from app.services import skills as skill_service
@@ -359,10 +359,11 @@ def build_sub_outline(
             system, prompt = _llm_prompt(
                 project, chapter, key_points, rule_sections, topics, forbidden_titles, refine_only=refine_only
             )
-            client = AnthropicCompatClient()
+            client = quality_client(AnthropicCompatClient)
             result = client.chat(system, [{"role": "user", "content": prompt}], max_tokens=SUB_OUTLINE_MAX_TOKENS, thinking=False)
             usage = {
                 "model": result.model,
+                "requested_model": client.model,
                 "input_tokens": int(result.input_tokens or 0),
                 "output_tokens": int(result.output_tokens or 0),
             }

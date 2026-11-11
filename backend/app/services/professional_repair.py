@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from uuid import UUID
 from app.models import ChapterRevision,Chapter,Project,FactRevision
-from app.llm import AnthropicCompatClient
+from app.llm import AnthropicCompatClient,quality_client
 from app.services import chapter_generation as cg,chapter_repair,consistency_rules,scope_lock,skills,issue_state,chapter_research
 from app.services import audit
 from app.services import review_sidecars
@@ -61,8 +61,7 @@ def repair(db,user,base_id,skill_root,findings,forbidden_by_block=None,*,additio
     methods=json.loads(json.dumps(__import__('yaml').safe_load((skill['root']/'river_methods.yaml').read_text('utf-8'))))
     allowed=cg._allowed_number_corpus([],facts,evidence,project,chapter)
     for values in consistency.values():allowed|=values
-    client=AnthropicCompatClient()
-    if client.model!='deepseek-v4.1-flash':raise ValueError('Business repair must use configured DeepSeek')
+    client=quality_client(AnthropicCompatClient)
     service_hashes={n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest()for n in ('professional_repair.py','chapter_repair.py','scope_lock.py','consistency_rules.py')}
     review={'base_revision_id':str(base.id),'findings':findings,'forbidden_by_block':forbidden_by_block or {},'skill_version':skill['version'],
             'skill_hash':skill['content_hash'],'rules':skill['system'],'method_cards':methods}
@@ -124,7 +123,7 @@ def repair(db,user,base_id,skill_root,findings,forbidden_by_block=None,*,additio
     if head.id!=latest.id:raise ValueError('Chapter changed during professional repair')
     number=head.revision+1
     rev=ChapterRevision(tenant_id=base.tenant_id,chapter_id=chapter.id,revision=number,base_revision=base.revision,
-        content_json=content,input_snapshot=snapshot,model=client.model,prompt_version='professional-review-v1',status='draft',
+        content_json=content,input_snapshot=snapshot,model=usage.get('model') or client.model,prompt_version='professional-review-v1',status='draft',
         source_state=base.source_state,issues=issues,open_questions=questions,sub_outline=deepcopy(base.sub_outline),
         created_by=user.id,input_tokens=usage.get('input_tokens',0),output_tokens=usage.get('output_tokens',0))
     db.add(rev);db.flush()

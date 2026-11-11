@@ -33,6 +33,7 @@ from app.services import audit
 from app.services import chapter_generation as cg
 from app.services import scoring_classify
 from app.services import tender_structure
+from app.services import document_policy
 from app.services.sections import load_block_sections
 
 PROMPT_VERSION = "d9-v1"
@@ -862,6 +863,8 @@ def _format_actions(
     extras: dict[str, list[str]] = {}
     for section in format_sections:
         title = section["title"]
+        if document_policy.kind(title) == 'form':
+            continue  # legal/commercial forms must never become technical prose subchapters
         number = section["number"]
         numeral = section["numeral"]
         source = f"投标文件格式 第{numeral}项"
@@ -1066,7 +1069,7 @@ def _build_tender_outline(
             warnings.append(
                 f"评分项只识别到 {len(scoring_sections)} 个（S1 标准为 5 个），请人工核对目录是否完整。"
             )
-        return normalized, warnings
+        return document_policy.apply_to_outline(normalized), warnings
 
     for section in scoring_sections:
         section_key = section.get("rule_key") or _section_key_for_title(section["title"])
@@ -1199,7 +1202,7 @@ def _build_tender_outline(
         warnings.append(
             f"评分项只识别到 {len(scoring_sections)} 个（S1 标准为 5 个），请人工核对目录是否完整。"
         )
-    return normalized, warnings
+    return document_policy.apply_to_outline(normalized), warnings
 
 
 def structure_is_incomplete(structure: dict) -> bool:
@@ -1281,7 +1284,7 @@ def apply_outline_instruction(
 
     by_key = {anchor["key"]: anchor for anchor in anchors}
     system, prompt = _build_adjust_prompt(project, anchors, instruction)
-    client = cg.AnthropicCompatClient()
+    client = cg.quality_client(cg.AnthropicCompatClient)
     try:
         data, usage = cg._call_json(
             client, system, prompt, _adjust_validator, purpose="outline-adjust"
@@ -1894,7 +1897,7 @@ def generate_outline(
     if demo:
         mode = "demo"
         system, prompt = _demo_prompt(project, whitelist)
-        client = cg.AnthropicCompatClient()
+        client = cg.quality_client(cg.AnthropicCompatClient)
         data, usage = cg._call_json(
             client, system, prompt, _demo_validator, purpose="outline-demo"
         )
@@ -1958,7 +1961,7 @@ def generate_outline(
                     + "\n请在满足上述硬约束的前提下，按修改意见调整章节取舍、命名与顺序。"
                 )
             prompt = base_prompt
-            client = cg.AnthropicCompatClient()
+            client = cg.quality_client(cg.AnthropicCompatClient)
             errors: list[str] = []
             for attempt in range(3):
                 data, usage = cg._call_json(
@@ -1988,6 +1991,7 @@ def generate_outline(
             409,
         )
 
+    normalized = document_policy.apply_to_outline(normalized)
     archived, revisions_marked = _archive_existing_chapters(db, project.id)
     created = _create_chapters(db, user, project, normalized, warnings)
     if not created:

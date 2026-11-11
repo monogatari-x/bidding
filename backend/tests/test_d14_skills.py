@@ -350,7 +350,7 @@ def test_skills_api_list_and_detail(as_alice, skill_env):
     assert detail["versions"][0]["status"] == "active"
 
 
-def test_no_skill_fallback(as_alice, project, tmp_path, monkeypatch):
+def test_missing_skill_stops_generation_instead_of_silent_fallback(as_alice, project, tmp_path, monkeypatch):
     monkeypatch.setattr(skills, "SKILLS_DIR", tmp_path / "empty-skills")
     db = SessionLocal()
     try:
@@ -361,12 +361,9 @@ def test_no_skill_fallback(as_alice, project, tmp_path, monkeypatch):
     stub = StubLLM([_chapter_output(req_id)])
     monkeypatch.setattr(cg, "AnthropicCompatClient", lambda *a, **k: stub)
     r = as_alice.post(f"/api/v1/chapters/{chapter_id}/generate", json={})
-    assert r.status_code == 200, r.text
-    data = r.json()
-    assert data["revision"]["input_snapshot"]["skill_versions"] == {}
-    assert data["skill_versions"] == {}
-    assert any("专业包" in warning for warning in data["warnings"])
-    assert "water_design_v1" not in stub.calls[0]["system"]
+    assert r.status_code == 422, r.text
+    assert r.json()['code'] == 'SKILL_UNAVAILABLE'
+    assert not stub.calls
 
 
 # ---------------------------------------------------------------------------

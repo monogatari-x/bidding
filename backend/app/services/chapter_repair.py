@@ -192,6 +192,7 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
     applied, errors = [], []
     split_batches = []
     total_usage = {'input_tokens': 0, 'output_tokens': 0, 'retries': 0,'cached_batches':0}
+    model_runs = []
     # 小批校对，单批失败不会让已正确修复的其他段落失效。
     pending = list(repair_batches(ordered,blocks))
     while pending:
@@ -245,6 +246,11 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
         logger.info('修订批次通过：%s',','.join(batch))
         for key in total_usage:
             total_usage[key] += int(usage.get(key) or 0)
+        model_runs.append({'requested_model': usage.get('requested_model') or getattr(client, 'model', ''),
+                           'model': usage.get('model', '')})
+    total_usage['model_runs'] = model_runs
+    total_usage['requested_model'] = getattr(client, 'model', '')
+    total_usage['model'] = next((r['model'] for r in reversed(model_runs) if r['model']), '')
     return {'attempted': True, 'applied': bool(applied), 'block_ids': sorted(applied),
             'errors': errors, 'split_batches':split_batches,
             'remaining_block_ids': [bid for bid in ordered if bid not in applied]}, total_usage

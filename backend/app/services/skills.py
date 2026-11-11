@@ -23,14 +23,6 @@ from app.models import SkillVersion, User
 SKILLS_DIR = Path(__file__).resolve().parents[2] / "skills"
 DEFAULT_SKILL_NAME = "water_design_v1"
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
-# 评标办法评分项顺序 → skill 章节 key
-SCORING_SECTION_MAP = {
-    "scoring:1": "org",
-    "scoring:2": "scheme",
-    "scoring:3": "quality",
-    "scoring:4": "schedule",
-    "scoring:5": "difficulty",
-}
 IGNORE_NAMES = {"versions", "__pycache__", ".pytest_cache"}
 
 
@@ -90,9 +82,12 @@ def bump_patch(version: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
-def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None) -> dict:
+def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None, archived_version: str | None = None) -> dict:
     """读取 manifest 与全部章节/规则文件，校验版本与文件完整性。"""
     skill_dir = _skill_dir(name, root)
+    if archived_version is not None:
+        parse_version(archived_version)
+        skill_dir = skill_dir / 'versions' / archived_version
     manifest_path = skill_dir / "manifest.yaml"
     if not manifest_path.exists():
         raise SkillError("SKILL_NOT_FOUND", f"专业包不存在：{name}")
@@ -101,6 +96,8 @@ def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None) -> d
         raise SkillError("SKILL_NAME_MISMATCH", "manifest.name 与请求的专业包名不一致")
     version = str(manifest.get("version") or "")
     parse_version(version)
+    if archived_version is not None and version != archived_version:
+        raise SkillError('SKILL_VERSION_MISMATCH', '归档专业包版本与目录不一致')
     if not str(manifest.get("scope") or "").strip():
         raise SkillError("SKILL_MANIFEST_INVALID", "manifest 缺少 scope")
     if not str(manifest.get("status") or "").strip():
@@ -123,18 +120,32 @@ def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None) -> d
         outline_policy = str(item.get("outline_policy") or "expand")
         if outline_policy not in {"expand", "refine_only"}:
             raise SkillError("SKILL_MANIFEST_INVALID", f"非法 outline_policy：{outline_policy}")
+        exact_titles = item.get("exact_titles") or []
+        if not isinstance(exact_titles, list) or any(not isinstance(t, str) or not t.strip() for t in exact_titles):
+            raise SkillError("SKILL_MANIFEST_INVALID", "exact_titles须为非空标题字符串数组")
         entry = {
+            "exact_titles": [t.strip() for t in exact_titles],
             "key": key,
             "title": str(item.get("title") or key),
             "file": rel,
             "keywords": [str(x) for x in (item.get("keywords") or []) if str(x)],
             "content": content,
             "outline_policy": outline_policy,
+            "method_topics": item.get('method_topics') or [],
+            "section_profile_file": item.get('section_profile_file'),
         }
         if key in chapters:
             raise SkillError("SKILL_MANIFEST_INVALID", f"chapters key 重复：{key}")
         chapters[key] = entry
         chapter_list.append(entry)
+
+    method_topics = {}
+    if any(entry['method_topics'] for entry in chapter_list):
+        method_topics = _read_yaml(skill_dir / 'river_methods.yaml')
+        for entry in chapter_list:
+            topics = entry['method_topics']
+            if not isinstance(topics, list) or any(not isinstance(t, str) or t not in method_topics for t in topics):
+                raise SkillError('SKILL_MANIFEST_INVALID', 'method_topics必须引用专业包内已有的方法卡')
 
     rules_cfg = manifest.get("rules") or {}
     rules = _load_rules(skill_dir / str(rules_cfg.get("file") or "rules/review_rules.yaml"))
@@ -178,6 +189,30 @@ def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None) -> d
     ):
         raise SkillError('SKILL_MANIFEST_INVALID', '成稿要求适用章节须为已定义章节键的非空唯一列表')
 
+    quality_file = manifest.get('quality_review_file')
+    quality_review = _read_text(skill_dir / quality_file) if quality_file else ''
+    quality_chapters = manifest.get('quality_review_chapters') or []
+    if not isinstance(quality_chapters, list) or any(key not in chapters for key in quality_chapters):
+        raise SkillError('SKILL_MANIFEST_INVALID', '专业成稿审读须指定有效章节键')
+    if quality_chapters and not quality_review:
+        raise SkillError('SKILL_MANIFEST_INVALID', '专业成稿审读缺少审读标准文件')
+    if type(manifest.get('require_chapter_guidance', False)) is not bool:
+        raise SkillError('SKILL_MANIFEST_INVALID', 'require_chapter_guidance须为布尔值')
+    engineering_types = manifest.get('engineering_types')
+    if engineering_types is not None and (not isinstance(engineering_types, list) or not engineering_types
+            or any(not isinstance(t, str) or not t.strip() for t in engineering_types)):
+        raise SkillError('SKILL_MANIFEST_INVALID', 'engineering_types须为非空工程类型数组')
+
+    fallbacks = manifest.get('fallback_versions', {})
+    if not isinstance(fallbacks, dict):
+        raise SkillError('SKILL_MANIFEST_INVALID', 'fallback_versions须为工程类型到版本记录的映射')
+    for kind, entry in fallbacks.items():
+        if not isinstance(kind, str) or not kind or not isinstance(entry, dict):
+            raise SkillError('SKILL_MANIFEST_INVALID', '备用专业包配置不完整')
+        parse_version(entry.get('version', ''))
+        if not re.fullmatch(r'[0-9a-f]{64}', str(entry.get('content_hash', ''))):
+            raise SkillError('SKILL_MANIFEST_INVALID', '备用专业包必须提供准确内容哈希')
+
     skill = {
         "name": name,
         "version": version,
@@ -198,6 +233,9 @@ def load_skill(name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None) -> d
         "generation_review_phrases": review_phrases,
         "generation_evidence_review": evidence_review,
         "generation_brief_chapters": brief_chapters,
+        "quality_review": quality_review,
+        "quality_review_chapters": quality_chapters,
+        "method_topics": method_topics,
         "root": skill_dir,
         "content_hash": "",
         "files": {},
@@ -227,12 +265,22 @@ def hash_file_index(index: dict[str, str]) -> str:
 
 
 def try_load_skill(
-    name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None
+    name: str = DEFAULT_SKILL_NAME, *, root: Path | None = None, engineering_type: str | None = None
 ) -> tuple[dict | None, str | None]:
     try:
-        return load_skill(name, root=root), None
+        skill = load_skill(name, root=root)
+        supported = skill['manifest'].get('engineering_types')
+        fallback = skill['manifest'].get('fallback_versions', {}).get(engineering_type)
+        if root is None and engineering_type and supported and engineering_type not in supported and fallback:
+            previous = load_skill(name, archived_version=fallback['version'])
+            if previous['content_hash'] != fallback['content_hash']:
+                raise SkillError('SKILL_FALLBACK_HASH_MISMATCH', '备用专业包内容与已声明哈希不一致')
+            previous['fallback_from'] = {'version': skill['version'], 'content_hash': skill['content_hash'],
+                                         'engineering_type': engineering_type}
+            return previous, None
+        return skill, None
     except SkillError as exc:
-        return None, f"专业包 {name} 不可用（{exc.code}），本次按通用规则生成。"
+        return None, f"专业包 {name} 不可用（{exc.code}），已停止使用该专业包。"
 
 
 # ---------------------------------------------------------------------------
@@ -243,24 +291,25 @@ def try_load_skill(
 def select_chapter_guidance(
     chapter_title: str, *, skill: dict | None = None, section_key: str | None = None
 ) -> dict | None:
-    """按评分项/关键词匹配章节指引；无法确定时返回 None（由调用方回退总规则）。"""
+    """Resolve package-declared title semantics; section_key is provenance, never intent."""
     skill = skill or load_skill()
     chapters = skill["chapters"]
 
-    if section_key:
-        key = SCORING_SECTION_MAP.get(str(section_key))
-        if key is None and str(section_key).startswith("scoring:"):
-            try:
-                index = int(str(section_key).split(":")[1])
-            except (IndexError, ValueError):
-                index = 0
-            key = list(chapters)[index - 1] if 1 <= index <= len(chapters) else None
-        if key and key in chapters:
-            return chapters[key]
+    # A scoring/content/format number changes between tenders and carries no intent.
+    title = str(chapter_title or "").strip()
+    matches = [entry for entry in chapters.values() if title in entry.get("exact_titles", [])]
+    if len(matches) > 1:
+        raise SkillError("SKILL_MANIFEST_INVALID", "章节exact_titles绑定冲突")
+    if matches:
+        return matches[0]
+
+    canonical = [entry for entry in chapters.values() if title == entry['title'].strip()]
+    if len(canonical) == 1:
+        return canonical[0]
 
     title = str(chapter_title or "")
     # A service chapter can mention design personnel without asking for the named
-    # input roster. Preserve explicit scoring bindings above; resolve this compound
+    # input roster. Resolve this compound
     # intent before additive keyword scores reward repeated personnel words.
     if "followup" in chapters and re.search(r"后续.*服务|服务.*后续", title):
         return chapters["followup"]
@@ -298,7 +347,7 @@ def generation_for_chapter(skill: dict, chapter_title: str, *, section_key: str 
     if guidance and guidance['key'] in scope:
         return skill
     return {**skill, 'generation_brief': '', 'generation_review_phrases': [],
-            'generation_evidence_review': False}
+            'generation_evidence_review': False, 'quality_review': ''}
 
 
 def build_prompt_fragment(
@@ -319,6 +368,10 @@ def build_prompt_fragment(
                 guidance["content"].strip(),
             ]
         )
+        for topic in guidance.get('method_topics', []):
+            parts.extend(['', f'【本章适用的专业方法卡：{topic}】',
+                          '下列为方法选择和论证依据；依据本合同任务和资料条件选用，目录仍服从当前评分细目。',
+                          str(skill['method_topics'][topic])])
     if skill.get("learned_prompt"):
         parts.extend(["", "【院内已审批的补充写作要求】", skill["learned_prompt"].strip()])
     if skill.get("learned_terminology"):

@@ -8,6 +8,7 @@
 import json
 import ssl
 import time
+from urllib.parse import urlparse
 from dataclasses import dataclass, field
 
 import httpx
@@ -62,6 +63,7 @@ class LLMResult:
     input_tokens: int
     output_tokens: int
     raw: dict
+    requested_model: str = ""
 
 
 @dataclass
@@ -87,6 +89,23 @@ class ToolLoopResult:
 
 
 _MAX_TOOL_RESULT_CHARS = 24000
+
+
+def quality_client(client_type=None):
+    """Same authorized endpoint/key, explicit requested and expected quality model.
+
+    Keeping the constructor injectable preserves offline tests without weakening
+    response identity checks in the real client.
+    """
+    client = (client_type or AnthropicCompatClient)()
+    requested = settings.llm_quality_model.strip()
+    expected = settings.llm_quality_expected_model.strip()
+    if not requested or not expected:
+        raise LLMError('LLM_NOT_CONFIGURED', '请明确配置方案生成的请求模型及预期回显模型，不能自动回退到通用别名。')
+    client.model = requested
+    client.expected_model = expected
+    client.timeout = max(getattr(client, 'timeout', 0) or 0, settings.llm_quality_timeout_seconds)
+    return client
 
 
 def _summarize_input(value, limit: int = 300) -> str:
@@ -131,6 +150,13 @@ class AnthropicCompatClient:
     def is_openai(self) -> bool:
         # 兼容绕过 __init__ 的构造（既有测试/桩对象）：缺省按 anthropic 处理
         return str(getattr(self, "provider", "anthropic") or "anthropic").lower() == "openai"
+
+    def _verified_model(self, actual: str | None) -> str:
+        expected = getattr(self, 'expected_model', '')
+        if expected and actual != expected:
+            raise LLMError('LLM_MODEL_MISMATCH',
+                           f'模型回显与配置不符：请求 {self.model}，预期 {expected}，实际 {actual or "未提供"}；本次结果未采用。')
+        return actual or self.model
 
     def _openai_chat_url(self) -> str:
         base = self.base_url.rstrip("/")
@@ -199,13 +225,17 @@ class AnthropicCompatClient:
             return data
         raise LLMError("LLM_API_ERROR", last_error or "模型请求失败")
 
-    def _chat_openai(self, system: str, messages: list[dict], max_tokens: int, tools: list[dict] | None) -> LLMResult:
+    def _chat_openai(self, system: str, messages: list[dict], max_tokens: int, tools: list[dict] | None, thinking: bool = False) -> LLMResult:
         convo: list[dict] = []
         if system:
             convo.append({"role": "system", "content": system})
         for item in messages or []:
             convo.append({"role": str(item.get("role")), "content": item.get("content")})
         payload: dict = {"model": self.model, "messages": convo, "max_tokens": max_tokens}
+        # This is a documented DeepSeek extension, not a generic OpenAI parameter.
+        # Ignoring False on that endpoint lets reasoning consume the entire JSON budget.
+        if urlparse(self.base_url).hostname == 'api.deepseek.com':
+            payload['thinking'] = {'type': 'enabled' if thinking else 'disabled'}
         if tools:
             payload["tools"] = [self._to_openai_tool(t) for t in tools]
             payload["tool_choice"] = "auto"
@@ -216,15 +246,16 @@ class AnthropicCompatClient:
         return LLMResult(
             text=str(message.get("content") or ""),
             thinking=str(message.get("reasoning_content") or ""),
-            model=data.get("model", self.model),
+            model=self._verified_model(data.get("model")),
             input_tokens=int(usage.get("prompt_tokens", 0) or 0),
             output_tokens=int(usage.get("completion_tokens", 0) or 0),
             raw=data,
+            requested_model=self.model,
         )
 
     def chat(self, system: str, messages: list[dict], max_tokens: int = 2048, thinking: bool = False, *, tools: list[dict] | None = None) -> LLMResult:
         if self.is_openai:
-            return self._chat_openai(system, messages, max_tokens, tools)
+            return self._chat_openai(system, messages, max_tokens, tools, thinking)
         payload = {
             "model": self.model,
             "max_tokens": max_tokens,
@@ -266,10 +297,11 @@ class AnthropicCompatClient:
         return LLMResult(
             text="\n".join(p for p in text_parts if p),
             thinking="\n".join(p for p in thinking_parts if p),
-            model=data.get("model", self.model),
+            model=self._verified_model(data.get("model")),
             input_tokens=int(usage.get("input_tokens", 0) or 0),
             output_tokens=int(usage.get("output_tokens", 0) or 0),
             raw=data,
+            requested_model=self.model,
         )
 
     def chat_with_tools(

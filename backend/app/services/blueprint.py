@@ -22,7 +22,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.errors import err
-from app.llm import AnthropicCompatClient, LLMError
+from app.llm import AnthropicCompatClient, LLMError, quality_client
 from app.models import (
     Chapter,
     DocumentBlueprint,
@@ -180,10 +180,18 @@ _STYLE_BANNED = (
     "按招标文件载明", "符合招标文件要求", "以招标文件为准", "按招标文件的要求",
     "我方", "我们", "本章将", "本节将", "下面介绍",
 )
+# 否定语境（"不使用我方""禁止写本章将"）是在陈述禁令本身，不是违规用法
+_NEGATION_MARKERS = ("不使用", "不写", "不用", "禁止", "不得", "避免", "不应", "不可")
+# 文风规则自带的常量（来自专业包 system.md 的写作纪律），不是项目数据
+_STYLE_RULE_CONSTANTS = frozenset({"150"})
 
 
 def _scrub_banned_style(text: str, warnings: list[str], label: str) -> str:
-    """剔除含禁用表述（防御性套语/第一人称/元叙述）的句子；全被剔空时保留原文并提示人工复核。"""
+    """剔除含禁用表述（防御性套语/第一人称/元叙述）的句子。
+
+    - 否定语境（“不使用我方”“禁止写本章将”）放行：那是规则说明，不是违规；
+    - 全被剔空时保留原文并提示人工复核。
+    """
     value = str(text or "").strip()
     if not value:
         return ""
@@ -195,6 +203,10 @@ def _scrub_banned_style(text: str, warnings: list[str], label: str) -> str:
             continue
         hits = [w for w in _STYLE_BANNED if w in sentence]
         if hits:
+            # 句中同时出现否定标记 → 视为规则描述，保留
+            if any(marker in sentence for marker in _NEGATION_MARKERS):
+                kept.append(sentence)
+                continue
             hit_words.update(hits)
             removed += 1
             warnings.append(f"{label}含禁止表述「{'/'.join(hits)}」，已剔除：{sentence.strip()[:60]}")
@@ -458,7 +470,7 @@ def generate_blueprint(
     skill_fragment = None
     try:
         from app.services import skills as skill_service
-        skill, _err = skill_service.try_load_skill()
+        skill, _err = skill_service.try_load_skill(engineering_type=project.engineering_type)
         if skill:
             skill_fragment = skill_service.build_prompt_fragment(skill, roots[0].title if roots else "")
     except Exception:  # noqa: BLE001 - 专业包不可用时按基础约束生成，不阻断
@@ -468,7 +480,7 @@ def generate_blueprint(
         scope_section=scope_section, skill_fragment=skill_fragment,
     )
 
-    client = AnthropicCompatClient()
+    client = quality_client(AnthropicCompatClient)
     messages = [{"role": "user", "content": prompt}]
     usage = {"model": "", "input_tokens": 0, "output_tokens": 0, "retries": 0}
     data: dict | None = None
@@ -500,12 +512,15 @@ def generate_blueprint(
             ]
 
     warnings: list[str] = []
+    # style_basis / global_caution 除了项目数据，还会写文风规则常量（如“单句超过150字拆分”）；
+    # 这些常量不是编造的项目数值，单独放行，其余白名单外数字照常剔除。
+    style_allowed = allowed | _STYLE_RULE_CONSTANTS
     style_basis = _scrub_banned_style(
-        _scrub_text(str(data.get("style_basis") or ""), allowed, warnings, "文风基调"),
+        _scrub_text(str(data.get("style_basis") or ""), style_allowed, warnings, "文风基调"),
         warnings, "文风基调",
     )
     global_caution = _scrub_banned_style(
-        _scrub_text(str(data.get("global_caution") or ""), allowed, warnings, "一致性注意事项"),
+        _scrub_text(str(data.get("global_caution") or ""), style_allowed, warnings, "一致性注意事项"),
         warnings, "一致性注意事项",
     )
     terminology = _normalize_terminology(data.get("terminology") or [], allowed, warnings)

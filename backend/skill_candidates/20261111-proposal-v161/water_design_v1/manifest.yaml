@@ -1,0 +1,259 @@
+name: water_design_v1
+version: 1.6.1
+scope: 水利河道勘察设计服务类技术标（候选仅限河道评测）
+status: candidate
+created_at: '2026-10-25'
+updated_at: '2026-11-11'
+description_notes: 以火石沟真实输入进行隔离对照，必须通过事实与成稿质量双重复核。
+description: 全流程质量修复候选：语义章节绑定、差异化文体、独立专业审读；未替换生产1.6.0
+maintainer: 院内技术标编制组（POC）
+sources:
+- name: water-engineering
+  origin: 本地技能包（C:/Users/Lenovo/.claude/skills/water-engineering）
+  license: MIT
+  usage: 吸收水文、水力、结构、洪评与报告编制的方法纪律和复核原则；1.5.0 起把 references 下 hydrology、hydraulics、structures 的方法步骤、适用条件、资料要求、复核路径与成果形式吸收进
+    river_methods.yaml，剥离公式推导、数值示例与工程案例
+- name: BiaoShu-SKILL
+  origin: https://github.com/Get00/BiaoShu-SKILL
+  license: Apache-2.0
+  usage: 吸收标书生成流程、目录拆解、占位符与字数控制的流程原则
+- name: claude-bid-gen
+  origin: https://github.com/tiettuo/claude-bid-gen
+  license: MIT
+  usage: 吸收“章节锚点=评分表∪编制大纲”、骨架优先提取与闭环校验原则
+- name: tender-writer-v4
+  origin: https://github.com/Hugin-Z/tender-writer-v4
+  license: MIT
+  usage: 吸收五阶段主干、评分矩阵与合规终审的检查框架
+chapters:
+- key: org
+  title: 勘察设计组织机构设置及岗位职责
+  file: chapters/01-org.md
+  keywords:
+  - 组织机构
+  - 岗位职责
+  - 人员配置
+  - 拟投入
+  - 工作机制
+  - 项目负责人
+  outline_policy: refine_only
+- key: scheme
+  title: 勘察设计方案
+  file: chapters/02-scheme.md
+  keywords:
+  - 勘察设计方案
+  - 设计方案
+  - 技术路线
+  - 勘察设计范围
+  - 工作内容
+  - 方案比选
+  exact_titles:
+  - 勘察设计方案
+  - 技术方案
+  - 设计技术方案
+- key: quality
+  title: 质量保证措施
+  file: chapters/03-quality.md
+  keywords:
+  - 质量保证
+  - 质量控制
+  - 校审
+  - 三校两审
+  - 成果审查
+  - 质量目标
+  exact_titles:
+  - 质量保障方案
+  - 质量保障措施
+  - 质量控制方案
+- key: schedule
+  title: 进度保证措施
+  file: chapters/04-schedule.md
+  keywords:
+  - 进度保证
+  - 进度计划
+  - 进度控制
+  - 进度
+  - 工期
+  - 计划安排
+  - 关键节点
+  exact_titles:
+  - 进度保障方案
+  - 进度保障措施
+  - 进度安排
+- key: difficulty
+  title: 勘察设计工作重点、难点分析
+  file: chapters/05-difficulty.md
+  keywords:
+  - 重点
+  - 难点
+  - 对策
+  - 风险
+  outline_policy: refine_only
+- key: overview
+  title: 工程概况
+  file: chapters/00-overview.md
+  keywords:
+  - 工程概况
+  - 项目概况
+  - 区域背景
+- key: personnel
+  title: 拟投入的勘察设计人员
+  file: chapters/06-personnel.md
+  keywords:
+  - 拟投入的勘察设计人员
+  - 勘察设计人员
+  - 人员安排
+  - 人员配置
+  - 设计人员
+  - 人员
+  outline_policy: refine_only
+  exact_titles:
+  - 团队人员配置
+  - 人员配置
+  - 团队配置
+- key: secrecy
+  title: 保密保证措施
+  file: chapters/07-secrecy.md
+  keywords:
+  - 保密保证措施
+  - 保密措施
+  - 保密管理
+  - 保密
+  - 机密
+  - 涉密
+  - 秘密
+- key: measures
+  title: 勘察设计质量、进度、保密等保证措施
+  file: chapters/08-measures.md
+  keywords:
+  - 质量、进度、保密等保证措施
+  - 质量、进度、保密等保证
+  - 质量、进度、保密
+  outline_policy: refine_only
+- key: suggestions
+  title: 对本工程勘察设计的合理化建议
+  file: chapters/09-suggestions.md
+  keywords:
+  - 合理化建议
+  - 优化建议
+  - 改进建议
+  - 建议措施
+  - 优化意见
+  outline_policy: refine_only
+- key: followup
+  title: 后续服务人员安排
+  file: chapters/10-followup.md
+  keywords:
+  - 后续服务人员安排
+  - 后续服务人员
+  - 后续服务
+  - 服务人员安排
+  outline_policy: refine_only
+- key: overall
+  title: 项目总体方案
+  file: chapters/16-overall.md
+  exact_titles:
+  - 项目总体方案
+  - 总体方案
+  keywords:
+  - 项目总体方案
+  - 总体方案
+  outline_policy: expand
+  method_topics:
+  - 工程测量与断面调查
+  - 工程地质勘察与试验
+  - 水文资料分析与洪水成果复核
+  - 河道水力分析与水面线工作方案
+  - 河势冲淤与冲刷防护分析
+  - 堤线堤型与地基处理方案比选
+  section_profile_file: overall_sections.yaml
+- key: quality_safety
+  title: 质量安全保障方案
+  file: chapters/17-quality-safety.md
+  exact_titles:
+  - 质量安全保障方案
+  - 质量与安全保障方案
+  keywords:
+  - 质量安全保障
+  outline_policy: refine_only
+- key: capability
+  title: 履约能力
+  file: chapters/18-capability.md
+  exact_titles:
+  - 履约能力
+  - 企业履约能力
+  keywords:
+  - 履约能力
+  outline_policy: refine_only
+rules:
+  file: rules/review_rules.yaml
+  learned_file: rules/learned_rules.yaml
+terminology_file: terminology.md
+sources_file: sources.md
+verified_design_basis: true
+method_assets: true
+generation_brief_file: generation_brief.md
+generation_review_phrases:
+- 按招标文件载明
+- 以澄清为准
+- 本章不
+- 本节不
+- 不预设
+- 不作无依据
+- 不自行设定
+- 不编造
+- 人员章
+- 不纳入本章
+- 不承诺未购买
+- 未购买的
+- 不新增未经
+- 不臆断
+- 不设无依据
+- 。；
+- 让步接收
+- 一律不作为建议提出
+- 时限在合同中无明确约定
+- 不表示本工程已发生
+- 合同未明确约定时
+- 一般变更由设计负责人审批
+- 重要变更由项目负责人审批
+- 招标文件载明的实质性要求为准
+- 不在本章重复
+- 频率以 P 值明确表达
+- 频率以P值明确表达
+- ××
+- 待定
+generation_evidence_review: true
+generation_brief_chapters:
+- measures
+- difficulty
+- suggestions
+- followup
+- org
+- overall
+- scheme
+- quality
+- schedule
+- personnel
+- quality_safety
+- capability
+- overview
+- secrecy
+release_base_version: 1.5.56
+require_chapter_guidance: true
+quality_review_file: quality_review.md
+quality_review_chapters:
+- overall
+- scheme
+- quality
+- schedule
+- personnel
+- quality_safety
+- capability
+standard_basis_chapters:
+- overall
+- scheme
+research_chapters:
+- overall
+engineering_types:
+- river

@@ -360,7 +360,9 @@ def test_outline_tender_structure_first(as_alice, project):
     assert [c["title"] for c in level1] == EXPECTED_CONTENTS
     assert [c["section_key"] for c in level1] == [f"content:{i}" for i in range(1, 11)]
     assert level1[0]["source"].startswith("投标文件格式 方案内容清单 第1项")
-    assert all(c["target_length"] == op.LEVEL1_TARGET_LENGTH for c in level1)
+    lengths = {c['title']: c['target_length'] for c in level1}
+    assert lengths['勘察设计说明和勘察设计方案'] > lengths['拟投入的勘察设计人员']
+    assert all(c['target_length'] > 0 for c in level1)
     # D15：内容清单优先时不再额外拆二级小节
     assert len(data["chapters"]) == 10 and all(c["level"] == 1 for c in data["chapters"])
 
@@ -490,7 +492,7 @@ def test_generate_all_success_versions_and_stats(as_alice, project, install_stub
     prompt = stub.calls[0]["messages"][0]["content"]
     assert "本章二级小节" in prompt
     assert "组织机构子项" in prompt
-    assert "2500~4000" in prompt
+    assert "2080~4480" in prompt  # target 3200; no universal length quota
     assert "第 1 章" not in prompt  # 标题不编号，避免模型自造章节号
     assert stub.calls[0]["thinking"] is False
     assert stub.calls[0]["max_tokens"] == cg.CHAPTER_MAX_TOKENS

@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from uuid import UUID
 from app.models import ChapterRevision,Chapter,Project,FactRevision,RequirementRevision
-from app.llm import AnthropicCompatClient
+from app.llm import AnthropicCompatClient,quality_client
 from app.services import chapter_generation as cg,audit
 from app.services.access import require_project_access
 
@@ -93,8 +93,7 @@ def review(db,user,base_id,*,question_findings=None,requirement_findings=None,ar
     if requirement_findings is not None:
         if not set(requirement_findings)<={str(r.id)for r in requirements}:raise ValueError('Unknown requirement target')
         requirements=[r for r in requirements if str(r.id)in requirement_findings]
-    client=AnthropicCompatClient()
-    if client.model!='deepseek-v4.1-flash':raise ValueError('Review must use configured DeepSeek')
+    client=quality_client(AnthropicCompatClient)
     system=('你是水利技术标审阅员，只输出JSON，复核全章后的待确认事项和要求响应，不生成或改写正文。'
       '输出question_reviews和requirement_responses。question_reviews每项只含index、question、phase、known_input_ids。'
       'index对应输入原问题位置；全部保留，不合并删除，不判批准/确认/关闭；修正问题中的错误前提。'
@@ -146,7 +145,7 @@ def review(db,user,base_id,*,question_findings=None,requirement_findings=None,ar
         'body_sha256':hashlib.sha256(json.dumps(blocks,ensure_ascii=False,sort_keys=True).encode()).hexdigest()}
     snapshot.setdefault('sidecar_review_history',[]).append(metadata)
     rev=ChapterRevision(tenant_id=base.tenant_id,chapter_id=chapter.id,revision=base.revision+1,base_revision=base.revision,
-        content_json=content,input_snapshot=snapshot,model=client.model,prompt_version='whole-chapter-sidecar-review-v1',
+        content_json=content,input_snapshot=snapshot,model=usage.get('model') or client.model,prompt_version='whole-chapter-sidecar-review-v1',
         status=base.status,source_state=base.source_state,issues=deepcopy(base.issues),open_questions=all_questions,
         sub_outline=deepcopy(base.sub_outline),created_by=user.id,input_tokens=usage.get('input_tokens',0),output_tokens=usage.get('output_tokens',0))
     db.add(rev);db.flush();audit.record(db,user,'chapter.review_sidecars','chapter',chapter.id,metadata)
