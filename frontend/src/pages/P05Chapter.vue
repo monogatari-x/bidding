@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '../stores/session'
 import PageShell from '../components/PageShell.vue'
@@ -26,6 +26,47 @@ const evidence = ref({ sources: [], facts: [] })
 // D19：公开资料（候选事实，仅用于区域背景；折叠区展示 + 人工确认）
 const publicSources = ref({ items: [], research: null })
 const publicBusy = ref('')
+const standardsOpen = ref(false)
+const standardsQuery = ref('')
+const standardsBusy = ref(false)
+const standardsResult = ref(null)
+const standardClause = ref(null)
+const standardsError = ref('')
+let standardsEpoch = 0
+async function searchStandards() {
+  const epoch = ++standardsEpoch
+  const pid = projectId.value
+  standardsBusy.value = true
+  standardsError.value = ''
+  standardClause.value = null
+  standardsResult.value = null
+  try {
+    const result = await apiFetch(`/api/v1/projects/${pid}/standards/search`, {
+      method: 'POST', body: JSON.stringify({ query: standardsQuery.value.trim(), limit: 3 }),
+    })
+    if (epoch === standardsEpoch && pid === projectId.value) standardsResult.value = result
+  } catch (e) { if (epoch === standardsEpoch) standardsError.value = e.message }
+  finally { if (epoch === standardsEpoch) standardsBusy.value = false }
+}
+async function readStandard(fileId, segId) {
+  const epoch = ++standardsEpoch
+  const pid = projectId.value
+  standardsBusy.value = true
+  standardsError.value = ''
+  standardClause.value = null
+  try {
+    const result = await apiFetch(`/api/v1/projects/${pid}/standards/files/${fileId}/clauses/${segId}`)
+    if (epoch === standardsEpoch && pid === projectId.value) standardClause.value = result
+  } catch (e) { if (epoch === standardsEpoch) standardsError.value = e.message }
+  finally { if (epoch === standardsEpoch) standardsBusy.value = false }
+}
+watch(projectId, () => {
+  standardsEpoch++
+  standardsResult.value = null
+  standardClause.value = null
+  standardsBusy.value = false
+  standardsError.value = ''
+})
 const loading = ref(false)
 const generating = ref(false)
 const genStage = ref('')
@@ -46,6 +87,39 @@ const batchIndex = ref(0)
 const batchCurrent = ref('')
 const batchResults = ref([])
 const batchErrors = ref([])
+const generationJob = ref(null)
+const progressMessage = ref('')
+const clockNow = ref(Date.now())
+let pollTimer = null
+let clockTimer = null
+let mounted = true
+let pollEpoch = 0
+const stageLabels = {
+  queued: '排队中', preparing: '整理本章输入', section_generation: '编写小节',
+  model_call: '调用模型', model_wait: '等待模型回复', model_retry: '模型连接重试',
+  model_rewrite: '修订模型输出', model_completed: '校验模型输出',
+  evidence_repair: '修复证据引用', completed: '已完成', interrupted: '执行中断',
+}
+const generationStage = computed(() => {
+  const p = generationJob.value?.progress || {}
+  const label = p.stage === 'model_call' || p.stage === 'model_wait' || p.stage === 'model_completed'
+    ? purposeLabel(p.purpose) : stageLabels[p.stage] || p.stage || ''
+  return [label, p.section_title, p.block_ids?.length ? `${p.block_ids.length}个内容块` : ''].filter(Boolean).join(' · ')
+})
+function purposeLabel(purpose = '') {
+  if (purpose.includes('repair')) return '修复证据或审读问题'
+  if (purpose.includes('review') || purpose.includes('audit')) return '审读与证据校验'
+  if (purpose.includes('outline')) return '编制本章提纲'
+  if (purpose.startsWith('section-')) return '编写小节'
+  return '生成与校验'
+}
+const generationElapsed = computed(() => {
+  const start = generationJob.value?.progress?.chapter_started_at
+  if (!start) return ''
+  const end = batchRunning.value ? clockNow.value : Date.parse(generationJob.value.updated_at)
+  const seconds = Math.max(0, Math.floor((end - Date.parse(start)) / 1000))
+  return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
+})
 const activeSkill = ref(null)
 // D16：全篇蓝图 / 文风问题 / 一致性终审
 const blueprintInfo = ref(null)
@@ -365,6 +439,12 @@ async function selectChapter(id) {
 }
 
 async function generate() {
+  if (!activeChapter.value || batchRunning.value || generating.value) return
+  if (activeChapter.value.level !== 1) return generateLegacy()
+  await runBatch([activeChapter.value.id], chapterInstruction.value.trim() || null)
+}
+
+async function generateLegacy() {
   if (!activeChapter.value || generating.value) return
   generating.value = true
   error.value = ''
@@ -411,58 +491,94 @@ async function generate() {
 }
 
 async function fetchChaptersOnly() {
-  chapters.value = await apiFetch(`/api/v1/projects/${projectId.value}/chapters`)
+  const pid = projectId.value
+  const result = await apiFetch(`/api/v1/projects/${pid}/chapters`)
+  if (projectId.value === pid) chapters.value = result
   return chapters.value
 }
 
-async function runBatch(ids) {
+function stopPolling() {
+  pollEpoch += 1
+  clearTimeout(pollTimer)
+  pollTimer = null
+}
+
+function applyJob(job) {
+  generationJob.value = job
+  batchRunning.value = ['queued', 'running'].includes(job.status)
+  batchTotal.value = job.total
+  batchIndex.value = job.progress?.completed || 0
+  batchCurrent.value = batchRunning.value ? job.progress?.title || '' : ''
+  batchResults.value = job.chapters || []
+}
+
+async function pollJob(pid, id, epoch) {
+  if (!mounted || epoch !== pollEpoch || projectId.value !== pid) return
+  try {
+    const job = await apiFetch(`/api/v1/projects/${pid}/generation-jobs/${id}`, { signal: AbortSignal.timeout(15000) })
+    if (!mounted || epoch !== pollEpoch || projectId.value !== pid) return
+    const changed = (job.chapters || []).length !== batchResults.value.length
+    applyJob(job)
+    if (batchRunning.value) error.value = ''
+    progressMessage.value = ''
+    if (changed || !batchRunning.value) {
+      await fetchChaptersOnly()
+      if (mounted && epoch === pollEpoch) await loadRevisions()
+    }
+    if (!batchRunning.value) {
+      if (job.status === 'interrupted') setNotice(job.progress?.message || '生成已中断，已保存版本保留。', 'warn')
+      else setNotice(`本次生成完成：成功 ${batchSucceeded.value.length} 章，失败 ${batchFailed.value.length} 章，表单跳过 ${batchResults.value.filter(r => r.status === 'skipped').length} 章。生成内容为待校审草稿。`, batchFailed.value.length ? 'warn' : 'ok')
+      return
+    }
+  } catch (e) {
+    if (!mounted || epoch !== pollEpoch || projectId.value !== pid) return
+    progressMessage.value = '暂时无法获取进度，正在重新连接；后台任务可能仍在执行，请勿重复提交。'
+  }
+  if (mounted && epoch === pollEpoch) pollTimer = setTimeout(() => pollJob(pid, id, epoch), 3000)
+}
+
+async function recoverJob() {
+  const pid = projectId.value
+  stopPolling()
+  const epoch = pollEpoch
+  try {
+    const job = await apiFetch(`/api/v1/projects/${pid}/generation-jobs/latest`, { signal: AbortSignal.timeout(15000) })
+    if (!mounted || epoch !== pollEpoch || projectId.value !== pid || !job) return
+    applyJob(job)
+    if (batchRunning.value) pollJob(pid, job.id, epoch)
+  } catch (e) {
+    if (epoch === pollEpoch) progressMessage.value = '暂时无法读取上次生成记录，请刷新后查看。'
+  }
+}
+
+async function runBatch(ids, instruction = null) {
   if (!ids.length) return
+  const pid = projectId.value
+  stopPolling()
+  const epoch = pollEpoch
   batchRunning.value = true
   batchTotal.value = ids.length
   batchIndex.value = 0
   batchCurrent.value = ''
-  const results = batchResults.value.slice()
-  for (let index = 0; index < ids.length; index += 1) {
-    const chapterId = ids[index]
-    const chapter = chapters.value.find((c) => c.id === chapterId)
-    batchIndex.value = index + 1
-    batchCurrent.value = chapter?.title || chapterId
-    try {
-      const response = await apiFetch(
-        `/api/v1/projects/${projectId.value}/chapters:generate-all`,
-        { method: 'POST', body: JSON.stringify({ chapter_ids: [chapterId] }) },
-      )
-      const item = (response.chapters || [])[0]
-      results.push(
-        item || {
-          chapter_id: chapterId,
-          title: chapter?.title || '',
-          status: 'failed',
-          error: '接口未返回本章结果',
-          error_code: 'EMPTY_RESULT',
-        },
-      )
-    } catch (e) {
-      results.push({
-        chapter_id: chapterId,
-        title: chapter?.title || '',
-        status: 'failed',
-        error: `${e.code}：${e.message}`,
-        error_code: e.code,
-      })
-    }
-    batchResults.value = results.slice()
-    await fetchChaptersOnly()
-    if (activeChapter.value?.id === chapterId) await loadRevisions()
+  batchResults.value = []
+  error.value = ''
+  try {
+    const job = await apiFetch(`/api/v1/projects/${pid}/generation-jobs`, {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ chapter_ids: ids, instruction,
+        request_key: globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}` }),
+    })
+    if (!mounted || epoch !== pollEpoch || projectId.value !== pid) return
+    applyJob(job)
+    await pollJob(pid, job.id, epoch)
+  } catch (e) {
+    if (epoch !== pollEpoch) return
+    batchRunning.value = false
+    error.value = `提交生成任务失败：${e.message}`
+    // A lost submission response is not proof of generation failure. Reconcile
+    // the persisted job instead of adding a false failed row or reposting.
+    await recoverJob()
   }
-  batchRunning.value = false
-  batchCurrent.value = ''
-  const ok = results.filter((r) => r.status === 'succeeded').length
-  const bad = results.filter((r) => r.status === 'failed').length
-  setNotice(
-    `一键生成完成：成功 ${ok} 章，失败 ${bad} 章；失败章节可单独重试。只生成草稿版本，不会自动确认。`,
-    bad ? 'warn' : 'ok',
-  )
 }
 
 async function generateAll() {
@@ -586,14 +702,24 @@ function onVersionChange(id) {
 }
 
 onMounted(() => {
+  clockTimer = setInterval(() => { clockNow.value = Date.now() }, 1000)
   loadSkills()
   loadProjectQuality()
   loadChapters()
+  recoverJob()
 })
 watch(projectId, () => {
+  stopPolling()
+  generationJob.value = null
+  batchResults.value = []
+  batchRunning.value = false
+  batchCurrent.value = ''
+  progressMessage.value = ''
   loadProjectQuality()
   loadChapters()
+  recoverJob()
 })
+onUnmounted(() => { mounted = false; stopPolling(); clearInterval(clockTimer) })
 watch(
   () => route.params.chapterId,
   (value) => {
@@ -628,6 +754,7 @@ watch(
     ]"
   >
     <template #actions>
+      <button class="btn" @click="standardsOpen = !standardsOpen">查询规范</button>
       <select
         v-if="revisions.length"
         class="ver-select"
@@ -650,6 +777,27 @@ watch(
       </button>
     </template>
 
+    <section v-if="standardsOpen" class="standards-panel">
+      <strong>院内规范原文检索</strong>
+      <p>可查询规范编号、名称或条文关键词。检索结果的现行状态及工程适用性需核验。</p>
+      <form @submit.prevent="searchStandards">
+        <input v-model="standardsQuery" maxlength="200" placeholder="如：堤防工程设计、冲刷" aria-label="规范检索词" />
+        <button class="btn" :disabled="standardsBusy || !standardsQuery.trim()">{{ standardsBusy ? '查询中…' : '检索' }}</button>
+      </form>
+      <p v-if="standardsError" role="alert">{{ standardsError }}</p>
+      <p v-if="standardsResult && !standardsResult.files?.length">没有找到匹配条文，可调整检索词。</p>
+      <div v-for="file in standardsResult?.files || []" :key="file.file_id" class="standards-match">
+        <strong>{{ file.std_no }} {{ file.std_name || file.filename }}</strong>
+        <button v-for="match in file.matches || []" :key="match.seg_id" class="btn tiny" :disabled="standardsBusy" @click="readStandard(file.file_id, match.seg_id)">
+          查看{{ match.para_no || '命中段落' }}{{ match.seg_type === 'explanation' ? '（条文说明）' : '' }}
+        </button>
+      </div>
+      <article v-if="standardClause" class="standards-clause">
+        <strong>{{ standardClause.std_no }} · {{ standardClause.clause || '原文段落' }}</strong>
+        <p class="standards-original">{{ standardClause.text }}</p>
+        <small>文件 {{ standardClause.file_id }} · 段落 {{ standardClause.seg_id }} · 版本待核验；原件页码未提供。</small>
+      </article>
+    </section>
     <div v-if="generating" class="stage-bar">
       <span v-for="(s, i) in STAGES" :key="i" :class="{ active: stageIndex === i, done: stageIndex > i }">{{ s }}</span>
       <span class="stage-note">{{ genStage }}</span>
@@ -685,12 +833,15 @@ watch(
         <b>一键生成全部章节</b>
         <span class="batch-count">{{ batchIndex }} / {{ batchTotal }} 章</span>
         <span v-if="batchCurrent" class="batch-current">正在生成：{{ batchCurrent }}</span>
+        <span v-if="batchRunning" class="batch-current">{{ generationStage }} · 本章已用时 {{ generationElapsed }}</span>
         <button
           v-if="batchFailed.length && !batchRunning"
           class="btn tiny"
           @click="retryFailed"
         >重试失败章节（{{ batchFailed.length }}）</button>
       </div>
+      <div v-if="generationJob" class="muted small">运行时间：{{ new Date(generationJob.created_at).toLocaleString() }} · 专业包 {{ generationJob.skill?.version }} · {{ generationJob.id.slice(0, 8) }}</div>
+      <div v-if="progressMessage" class="batch-hint">{{ progressMessage }}</div>
       <div class="batch-progress"><div class="batch-progress-fill" :style="{ width: `${batchProgress}%` }" /></div>
       <table v-if="batchResults.length" class="batch-table">
         <thead>
@@ -703,10 +854,11 @@ watch(
             <td>{{ item.order_no }}. {{ item.title }}</td>
             <td>
               <span class="batch-status" :class="item.status">
-                {{ item.status === 'succeeded' ? `成功 v${item.revision}` : '失败' }}
+                {{ item.status === 'succeeded' ? (item.acceptance === 'needs_materials' ? '待补材料' : item.acceptance === 'needs_review' ? `已生成，需修订 v${item.revision}` : `草稿已生成 v${item.revision}`) : item.status === 'skipped' ? '表单待填写' : '失败' }}
               </span>
               <div v-if="item.status === 'failed'" class="batch-error">{{ item.error_code }}：{{ item.error }}</div>
-              <div v-else-if="item.length_ok === false" class="batch-hint">字数不在 2500～4000 区间</div>
+              <div v-else-if="item.acceptance === 'needs_materials'" class="batch-hint">补齐真实证明材料后再生成。</div>
+              <div v-else-if="item.length_ok === false" class="batch-hint">字数超出本章建议范围 {{ item.length_bounds?.join('～') }}</div>
             </td>
             <td>{{ item.word_count ?? '—' }}</td>
             <td>{{ item.citation_count }}</td>
@@ -1083,6 +1235,13 @@ watch(
 .public-ops { margin-top: 6px; display: flex; gap: 6px; }
 
 <style scoped>
+.standards-panel { border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 13px; }
+.standards-panel p { margin: 6px 0; }
+.standards-panel form { display: flex; gap: 8px; }
+.standards-panel input { flex: 1; min-width: 0; padding: 7px; }
+.standards-match { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.standards-clause { border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; }
+.standards-original { white-space: pre-wrap; line-height: 1.7; }
 .btn { padding: 6px 14px; border: 0; border-radius: 8px; cursor: pointer; background: #5b6b7c; color: #fff; font-size: 13px; }
 .btn.primary { background: #176b87; }
 .btn.ok { background: #168b82; }

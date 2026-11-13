@@ -10,7 +10,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -23,8 +23,41 @@ from app.services import chapter_revision_ops as ops
 from app.services import outline_plan
 from app.services import tender_structure
 from app.services.access import get_project_or_404, require_project_access
+from app.services import generation_jobs
 
 router = APIRouter(tags=["chapters"])
+
+
+class StandardsSearchBody(BaseModel):
+    query: str = Field(min_length=1, max_length=200)
+    standard_number: str = Field(default='', max_length=100)
+    limit: int = Field(default=3, ge=1, le=5)
+
+
+@router.post('/projects/{project_id}/standards/search')
+def search_project_standards(project_id: UUID, body: StandardsSearchBody,
+                            db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    project = get_project_or_404(db, user.tenant_id, project_id)
+    require_project_access(db, user, project.id)
+    from app.services.standards_lookup import gateway
+    from app.services.standards_gateway import StandardsGatewayError
+    try:
+        return gateway().search(body.query, standard_number=body.standard_number, limit=body.limit)
+    except (ValueError, StandardsGatewayError) as exc:
+        raise err('STANDARDS_LOOKUP_UNAVAILABLE', str(exc), 502)
+
+
+@router.get('/projects/{project_id}/standards/files/{file_id}/clauses/{seg_id}')
+def get_project_standard_clause(project_id: UUID, file_id: int, seg_id: int,
+                                db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    project = get_project_or_404(db, user.tenant_id, project_id)
+    require_project_access(db, user, project.id)
+    from app.services.standards_lookup import gateway
+    from app.services.standards_gateway import StandardsGatewayError
+    try:
+        return gateway().get_clause(file_id, seg_id)
+    except (ValueError, StandardsGatewayError) as exc:
+        raise err('STANDARDS_LOOKUP_UNAVAILABLE', str(exc), 502)
 
 
 class OutlineGenerateBody(BaseModel):
@@ -239,6 +272,32 @@ def generate_all_chapters(
         )
     except LLMError as exc:
         _raise_llm(exc)
+
+
+class GenerationJobBody(BaseModel):
+    chapter_ids: list[UUID] | None = None
+    instruction: str | None = Field(default=None, max_length=4000)
+    request_key: str = Field(min_length=1, max_length=80)
+
+
+@router.post('/projects/{project_id}/generation-jobs', response_model=None, status_code=202)
+def submit_generation_job(project_id: UUID, body: GenerationJobBody,
+                          user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    project = get_project_or_404(db, user.tenant_id, project_id)
+    return generation_jobs.submit(db, user, project, body.chapter_ids, body.instruction, body.request_key)
+
+
+@router.get('/projects/{project_id}/generation-jobs/latest', response_model=None)
+def latest_generation_job(project_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    get_project_or_404(db, user.tenant_id, project_id)
+    return generation_jobs.get_latest(db, user, project_id)
+
+
+@router.get('/projects/{project_id}/generation-jobs/{job_id}', response_model=None)
+def generation_job_status(project_id: UUID, job_id: UUID,
+                          user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    get_project_or_404(db, user.tenant_id, project_id)
+    return generation_jobs.get_job(db, user, project_id, job_id)
 
 
 @router.post("/projects/{project_id}/chapters", response_model=None, status_code=201)

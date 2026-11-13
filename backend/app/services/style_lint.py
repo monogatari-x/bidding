@@ -435,6 +435,8 @@ def _repeated_ngram(text: str) -> tuple[str, str] | None:
     for size in range(12, 5, -1):
         for index in range(0, len(compact) - size + 1):
             gram = compact[index : index + size]
+            if re.search(r'[，,、；;：:。]', gram):
+                continue  # enumerated roles may legitimately share a suffix
             if len(set(gram)) < 3:  # 全是同一字的重复不在此规则
                 continue
             # 至少 3 个汉字，避免把“8.0km、8.0km”这类数值并列误判为病句

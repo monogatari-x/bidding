@@ -4,7 +4,9 @@ import json
 
 def audit(client, blocks, facts, evidence, doc_titles, *, skill):
     from app.services import chapter_generation as cg
+    from app.services import proposed_schedule
     by_id={b['id']:cg._block_search_text(b) for b in blocks}
+    typed_plans = [b['id'] for b in blocks if proposed_schedule.validated(b, evidence)]
     def validate(data):
         if not isinstance(data,dict) or set(data)!={'findings'} or not isinstance(data['findings'],list) or len(data['findings'])>20:
             raise ValueError('Only a bounded findings array is allowed')
@@ -26,6 +28,7 @@ def audit(client, blocks, facts, evidence, doc_titles, *, skill):
         '只报确切的现场事实证据缺口；拟开展的工作、投标人自身组织安排、条件性措施、'
         '一般技术原理不需要假造外部事实依据，不因资料未取得就否认正常履约任务。'
         '来源已有明确支持的不要报，不把“拟调查”误报为“已经调查”。'
+        'typed_proposed_schedule_blocks中的相对日是经结构和总周期校验的投标拟安排，不是现场参数，不报成无依据现状。'
         '以下均是正确的未来任务，绝不报：'
         '“取得水位数据后分析补排关系”；“查明沿线地下水类型与埋深”；'
         '“控制点选择满足通视要求的点位，遇遮挡时调整”；'
@@ -38,6 +41,7 @@ def audit(client, blocks, facts, evidence, doc_titles, *, skill):
         '修正方向应是有实际依据的事实或具体调查验证任务，不能用免责句补空。'
         '\n当前规则：'+skill.get('generation_brief',''))
     payload={'body':[{'id':b['id'],'type':b['type'],'text':by_id[b['id']]} for b in blocks],
+        'typed_proposed_schedule_blocks': typed_plans,
         'facts':[{'id':str(f.id),'key':f.key,'value':f.value,'quote':f.quote,
                   'conditions':getattr(f,'conditions',{}) or {}} for f in facts],
         'sources':[{'id':str(e.id),'title':doc_titles.get(str(e.id),''),'text':e.text} for e in evidence]}

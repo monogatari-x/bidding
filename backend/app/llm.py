@@ -8,12 +8,14 @@
 import json
 import ssl
 import time
+import logging
 from urllib.parse import urlparse
 from dataclasses import dataclass, field
 
 import httpx
 
 from app.config import settings
+logger = logging.getLogger(__name__)
 
 
 NETWORK_FAILURE_HINTS = {
@@ -151,6 +153,10 @@ class AnthropicCompatClient:
         # 兼容绕过 __init__ 的构造（既有测试/桩对象）：缺省按 anthropic 处理
         return str(getattr(self, "provider", "anthropic") or "anthropic").lower() == "openai"
 
+    @property
+    def handles_transport_retries(self):
+        return self.is_openai
+
     def _verified_model(self, actual: str | None) -> str:
         expected = getattr(self, 'expected_model', '')
         if expected and actual != expected:
@@ -178,26 +184,35 @@ class AnthropicCompatClient:
             },
         }
 
-    def _post_openai(self, payload: dict, *, retries: int = 2) -> dict:
+    def _post_openai(self, payload: dict, *, retries: int = 1) -> dict:
         """OpenAI 兼容协议请求。对 5xx 与空/非对象响应做指数退避重试（供应商侧抖动不应直接失败）。"""
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "content-type": "application/json",
         }
         last_error = ""
+        from app.services.generation_runtime import progress
+        deadline = time.monotonic() + getattr(self, 'total_request_timeout', 360.0)
         for attempt in range(retries + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise LLMError('LLM_NETWORK_ERROR', NETWORK_FAILURE_HINTS['timeout'], network_reason='timeout')
+            progress('model_wait', transport_attempt=attempt + 1, timeout_seconds=round(min(self.timeout, remaining), 1))
             try:
-                resp = httpx.post(self._openai_chat_url(), json=payload, headers=headers, timeout=self.timeout)
+                resp = httpx.post(self._openai_chat_url(), json=payload, headers=headers, timeout=min(self.timeout, remaining))
             except httpx.HTTPError as e:
                 reason = network_failure_reason(e)
                 last_error = NETWORK_FAILURE_HINTS[reason]
                 if attempt < retries:
+                    progress('model_retry', reason=reason, transport_attempt=attempt + 2)
+                    logger.warning('LLM transport retry reason=%s attempt=%s', reason, attempt + 2)
                     time.sleep(2 ** attempt)
                     continue
                 raise LLMError("LLM_NETWORK_ERROR", last_error, network_reason=reason) from e
             if resp.status_code >= 500:
                 last_error = f"模型网关返回 {resp.status_code}：{resp.text[:300]}"
                 if attempt < retries:
+                    progress('model_retry', reason='upstream_error', transport_attempt=attempt + 2)
                     time.sleep(2 ** attempt)
                     continue
                 raise LLMError("LLM_API_ERROR", last_error, status=resp.status_code)

@@ -1,0 +1,1306 @@
+{
+  "requirements": [
+    {
+      "id": "233522e3-7a8a-4eaf-ad75-b961f994d234",
+      "category": "eligibility",
+      "quote": "供应商需具备建设主管部门颁发的工程设计水利行业乙级及以上资质和工程勘察专业类（岩土工程（勘察））乙级及以上资质；",
+      "interpretation": "特定资格条件：需同时具备工程设计水利行业乙级及以上资质和工程勘察专业类（岩土工程（勘察））乙级及以上资质",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a43ad81e-e0c7-4db2-aa2d-ee7178731332",
+      "category": "eligibility",
+      "quote": "本项目接受联合体磋商（联合体需提供联合体协议书）。联合体投标的应满足下列要求：（1）联合体应提供联合体协议书，明确联合体牵头人和各方权利义务，本项目联合体牵头人为设计单位。（2）联合体不得超过两家；",
+      "interpretation": "接受联合体，牵头人须为设计单位，成员不超过两家",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "0ff76ab9-f460-475a-a9bd-6adde3b83cd5",
+      "category": "rejection",
+      "quote": "供应商不得被列入“信用中国”网站（ www.creditchina.gov.cn）严重失信主体名单、经营异常名单，供应商附网络查询截图。",
+      "interpretation": "禁止被列入严重失信主体名单、经营异常名单的供应商参加，需附查询截图",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "06597354-d58b-43e9-88b4-210683083318",
+      "category": "service",
+      "quote": "磋商文件自2026年09月28日至2026年10月09日09:00-12:00；13：30-17：00（北京时间，法定节假日除外）在中科旭日建设集团有限公司获取。",
+      "interpretation": "磋商文件获取时间与地点",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "e153e14c-6bed-4662-aa13-9454f0cc8aac",
+      "category": "other",
+      "quote": "本项目不缴纳磋商保证金。",
+      "interpretation": "磋商保证金不缴纳",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "8cab92f7-a1dd-4d47-bb01-0da048cdf5e1",
+      "category": "other",
+      "quote": "本项目投标报价不能超过本项目最高限价，否则将被视为无效投标。",
+      "interpretation": "报价超过最高限价为无效投标",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "95855e36-3a16-457b-b268-15330b5e60f6",
+      "category": "other",
+      "quote": "本项目履约保证金为合同金额的5%",
+      "interpretation": "履约保证金为合同金额5%",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "04d3c6b2-d5dc-40b8-b8fd-3039011bcb7a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "c54cffcf-5dc7-4c88-8b06-81209ecd14f4",
+      "category": "rejection",
+      "quote": "在评审过程中，供应商报价（总价及分项报价）低于采购最高限价70%且低于其他有效供应商报价算术平均价90%，有可能影响产品质量或者不能诚信履约的，磋商小组应当要求其在谈判现场合理的时间内提供书面说明，并提交相关证明材料，供应商不能证明其报价合理性的，磋商小组应当将其作为无效处理。",
+      "interpretation": "低于成本价不正当竞争预防措施，不能证明合理性作无效处理",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "04d3c6b2-d5dc-40b8-b8fd-3039011bcb7a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "10cd9e56-60ce-4698-8d49-4912c3545ce2",
+      "category": "eligibility",
+      "quote": "单位负责人为同一人或者存在直接控股、管理关系的不同供应商不得参加同一合同项下的采购活动。",
+      "interpretation": "利害关系供应商不得参加，否则响应文件无效",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "04d3c6b2-d5dc-40b8-b8fd-3039011bcb7a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "bc54a88e-ebb6-4b9c-8ada-a94ee8d457e4",
+      "category": "eligibility",
+      "quote": "两家以上的供应商不得在同一合同项下的采购项目中，委托同一个自然人、同一家庭的人员、同一单位的人员作为其授权代表，否则，其响应文件作为无效处理。",
+      "interpretation": "不得委托同一授权代表，否则无效",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "04d3c6b2-d5dc-40b8-b8fd-3039011bcb7a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "cd6c9004-4f98-44c2-822b-97b1e28ddbff",
+      "category": "eligibility",
+      "quote": "为采购项目提供整体设计、规范编制或者项目管理、监理、检测等服务的供应商，不得再参加该采购项目的其他采购活动。",
+      "interpretation": "前期参与供应商不得再参加",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "03882d99-6afa-43d2-b225-e71c9b30ac3a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "3681ec26-34d6-4e64-b5fb-afaf962dcdf1",
+      "category": "eligibility",
+      "quote": "供应商与采购代理机构存在关联关系，或者是采购代理机构的母公司或子公司，不得参加本项目采购活动。",
+      "interpretation": "与代理机构存在关联关系不得参加",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "03882d99-6afa-43d2-b225-e71c9b30ac3a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "457ff3b8-23f8-4e34-968e-b673569fcc37",
+      "category": "other",
+      "quote": "本项目不收取磋商保证金。",
+      "interpretation": "不收取磋商保证金",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "03882d99-6afa-43d2-b225-e71c9b30ac3a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "f27ef56f-2e4e-437d-9548-82debf14c408",
+      "category": "other",
+      "quote": "本项目磋商有效期为递交磋商响应文件截止之日起90天。供应商响应文件中必须载明磋商有效期，响应文件中载明的磋商有效期可以长于磋商文件规定的期限，但不得短于磋商文件规定的期限。否则，其响应文件将作为无效处理。",
+      "interpretation": "磋商有效期90天，短于规定期限作无效处理",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "03882d99-6afa-43d2-b225-e71c9b30ac3a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "e319049f-e627-4558-8cfe-ee536b072fb3",
+      "category": "eligibility",
+      "quote": "7.1 两个以上供应商可以组成一个联合体，以一个供应商的身份参加竞争性磋商。以联合体形式参加竞争性磋商的，联合体各方均应当符合《采购法》第二十二条第一款规定的条件。采购人根据采购项目的特殊要求规定供应商特定条件的，联合体各方中至少应当有一方符合采购人规定的特定条件。",
+      "interpretation": "联合体各方应符合采购法第二十二条条件，特定条件至少一方符合",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "03882d99-6afa-43d2-b225-e71c9b30ac3a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "8bd93a9c-3e76-4e84-8c24-c1d4df095b35",
+      "category": "format",
+      "quote": "7.2 联合体各方之间应当签订联合体竞争性磋商协议，明确约定联合体各方承担的工作和相应的责任。联合体参与竞争性磋商的，应在响应文件中提供联合体协议原件。",
+      "interpretation": "联合体须提供协议原件",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "03882d99-6afa-43d2-b225-e71c9b30ac3a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "e978d4ed-3743-4ab7-b959-cc99a98a6bee",
+      "category": "format",
+      "quote": "18.1供应商应当准备资格性响应文件一式三份，正本1份、副本2份，其他响应文件一式三份，正本1份、副本2份，电子文档1份（采用U盘制作）。响应文件的正本和副本应在其封面上清楚地标明资格性响应文件/其他响应文件、采购项目名称、采购项目编号、分包号（若有）、供应商名称以及“正本”或“副本”字样。若正本和副本有不一致的内容，以正本书面响应文件为准。",
+      "interpretation": "响应文件份数及封面标注要求",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "7210197f-82ab-4e00-8c78-8412337d9165"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "539f6a6f-405d-4689-a87a-ea7db36ce299",
+      "category": "format",
+      "quote": "16.4（实质性要求）响应文件应由供应商法定代表人/主要负责人/本人或其授权代表在响应文件要求的地方签字（注：供应商为法人的，应当由其法定代表人或者授权代表签字确认；供应商为其他组织的，应当由其主要负责人或者授权代表签字确认；供应商为自然人的，应当由其本人或者授权代表签字确认）或加盖私人印章，要求加盖公章的地方加盖单位公章，不得使用专用章（如经济合同章、投标专用章等）或下属单位印章代替。",
+      "interpretation": "签字盖章实质性要求，不得使用专用章",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "7210197f-82ab-4e00-8c78-8412337d9165"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "2575f9ec-a7aa-4942-b281-276959f2a425",
+      "category": "format",
+      "quote": "16.5（实质性要求）响应文件正本和副本应当采取胶装方式装订成册，不得散装或者合页装订。",
+      "interpretation": "响应文件须胶装成册",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "7210197f-82ab-4e00-8c78-8412337d9165"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a7e2aa7c-9925-4468-b406-5c6497481c7b",
+      "category": "service",
+      "quote": "磋商日期：2026年10月12日10:00（北京时间）。",
+      "interpretation": "磋商时间",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "52f477da-022d-40f0-af67-3dc92b094d82"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "ba82f09e-7f35-4ac8-8e92-afe7d82bc2c1",
+      "category": "eligibility",
+      "quote": "供应商需具备建设主管部门颁发的工程设计水利行业乙级及以上资质和工程勘察专业类（岩土工程（勘察））乙级及以上资质（复印件）；",
+      "interpretation": "特定资格条件：设计水利行业乙级及以上、勘察专业类（岩土工程（勘察））乙级及以上",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "12ac3891-f973-46bd-a65d-a6a0f65e5852"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "c1bf26a8-ca08-4444-895a-0eb6618ec877",
+      "category": "eligibility",
+      "quote": "（一）《中华人民共和国政府采购法》第二十二条第一款第1项至第6项规定的条件：",
+      "interpretation": "基本资格条件引用政府采购法第二十二条",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "12ac3891-f973-46bd-a65d-a6a0f65e5852"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "7f36ac61-b6d5-4052-82cd-6105ceddf434",
+      "category": "rejection",
+      "quote": "（1）未按照竞争性磋商文件规定要求密封、签署、盖章的；",
+      "interpretation": "响应无效条款之一",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "d63327a4-0664-4b22-8431-f5535ada304e"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "253f7eb7-0d20-49d9-9367-cab1cbe98714",
+      "category": "rejection",
+      "quote": "（2）供应商不具备竞争性磋商文件中规定资格条件的；",
+      "interpretation": "不具备资格条件则响应无效",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "d63327a4-0664-4b22-8431-f5535ada304e"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "f2ed72a6-7143-4d6b-97fb-8f702665ecdf",
+      "category": "rejection",
+      "quote": "（3）不符合法律、法规和竞争性磋商文件中规定的其他实质性要求的（本竞争性磋商文件中斜体且有下划线部分为实质性要求和条件）；",
+      "interpretation": "不满足实质性要求则响应无效",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "d63327a4-0664-4b22-8431-f5535ada304e"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a6866d4b-ab13-4e82-8b7d-c8499c220f4d",
+      "category": "rejection",
+      "quote": "(3)除本办法第二十一条第三款规定的情形外，在采购过程中符合要求的供应商或者报价未超过采购预算的供应商不足2家的。",
+      "interpretation": "不足2家终止磋商采购活动",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "d63327a4-0664-4b22-8431-f5535ada304e"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a2e78bb4-14b2-453e-96b7-92d8f5b1f9c2",
+      "category": "scoring",
+      "quote": "25.5经磋商确定最终采购需求和提交最后报价的供应商后，由磋商小组采用综合评分法对提交最后报价的供应商的响应文件和最后报价进行综合评分。",
+      "interpretation": "采用综合评分法，具体分值未在本页给出",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "d63327a4-0664-4b22-8431-f5535ada304e"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "83d990e2-b028-4021-b54e-36a2c6db8ed0",
+      "category": "scoring",
+      "quote": "评审得分相同的，按照最后报价由低到高的顺序推荐。评审得分且最后报价相同的，按照技术指标优劣顺序推荐。",
+      "interpretation": "并列时的推荐顺序规则",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "d63327a4-0664-4b22-8431-f5535ada304e"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "7e9f9ad8-c265-4e7e-81ef-6f775c9cce84",
+      "category": "service",
+      "quote": "完成本项目勘察、初步设计（含概算）、施工图设计工作，达到国家相关规定。按采购人要求修改、完善设计成果资料，并做好后续服务工作。",
+      "interpretation": "服务内容含勘察、初步设计（含概算）、施工图设计及后续服务",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "9e6463d3-bbc6-4607-b425-8b52ad4b724a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "58004711-fb90-4a84-8f9d-4b0a11ecab60",
+      "category": "deliverable",
+      "quote": "（1）最终成果提交：勘察、初步设计（含概算）、施工图设计；按照规定提交经采购人、各级管理部门审查通过的勘察设计合格成果，配合采购人完成相关评审及取得相关批复文件。",
+      "interpretation": "最终成果提交范围",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "9e6463d3-bbc6-4607-b425-8b52ad4b724a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "146e3831-1553-4b6b-b9e5-2f267f357dd5",
+      "category": "deliverable",
+      "quote": "所有成果文件应当包括纸质和电子两种文件（其中，纸质文件6份，电子文件1份）。",
+      "interpretation": "成果文件份数：纸质6份、电子1份",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "9e6463d3-bbc6-4607-b425-8b52ad4b724a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "f05ab39d-1b70-4f78-a479-a520748cbb6a",
+      "category": "format",
+      "quote": "（2）编制成果归采购人所有，成交供应商应对编制成果进行保密，未经采购人同意，不得对资料及文件擅自修改、复制或向第三人转让或用于本合同项目外的项目。（提供承诺函，格式自拟）",
+      "interpretation": "保密要求并提供承诺函",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "9e6463d3-bbc6-4607-b425-8b52ad4b724a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "adbc6abe-90dd-43ca-8290-70068aaee12f",
+      "category": "schedule",
+      "quote": "1、服务期限：合同签订之日起30日历天。",
+      "interpretation": "服务期限30日历天",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "fbfea478-eac4-422a-83d2-96557070e082"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "e483c97d-9b44-4633-aa4f-f7f3b188be0c",
+      "category": "service",
+      "quote": "（1）施工图预算评审后，达到付款条件之日起15日支付，支付合同总金额的60.00%；",
+      "interpretation": "付款节点一：施工图预算评审后付60%",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "fbfea478-eac4-422a-83d2-96557070e082"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "856007d3-d226-45dd-b058-22c1cbdf6f08",
+      "category": "service",
+      "quote": "（2）工程完工验收，达到付款条件之日起15日支付，支付合同总金额的30.00%；",
+      "interpretation": "付款节点二：完工验收后付30%",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "fbfea478-eac4-422a-83d2-96557070e082"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "cb1a4088-52f2-47b3-b069-c20b0b6e0b77",
+      "category": "service",
+      "quote": "（3）工程审计完成后，达到付款条件之日起15日支付，支付合同总金额的10.00%。",
+      "interpretation": "付款节点三：审计完成后付10%",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "fbfea478-eac4-422a-83d2-96557070e082"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "cc8e6b02-c0f8-4da1-9cee-5750bc4a51cc",
+      "category": "service",
+      "quote": "4、结算要求：实际结算勘察费按实物工作量计取费用，设计费以崇州市财政投资评审中心审定预算控制价（招标控制价不含暂列金）作为计费额。",
+      "interpretation": "勘察费按实物工作量，设计费按审定预算控制价计费",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "fbfea478-eac4-422a-83d2-96557070e082"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "b1174e78-0d8b-4100-b359-7bcc41e5e379",
+      "category": "personnel",
+      "quote": "出具的报告应经过成交供应商专业人员三级复核",
+      "interpretation": "成果报告须经专业人员三级复核",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "9e6463d3-bbc6-4607-b425-8b52ad4b724a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "dd690457-2e33-40d3-8fbb-c4888816d3d9",
+      "category": "format",
+      "quote": "30.1 成交供应商应在成交通知书发出之日起三十日内与采购人签订采购合同。",
+      "interpretation": "合同签订期限：成交通知书发出后30日内",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "12ac3891-f973-46bd-a65d-a6a0f65e5852"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "5b6f76d0-9d82-472f-8357-af342d686368",
+      "category": "other",
+      "quote": "31.1 经采购人同意，成交供应商可以依法采取分包方式履行合同。",
+      "interpretation": "分包须经采购人同意且为非主体非关键工作",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "12ac3891-f973-46bd-a65d-a6a0f65e5852"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "c65fae97-cace-4fd3-8b1d-5a662c782c31",
+      "category": "rejection",
+      "quote": "本采购项目严禁成交供应商将任何采购合同义务转包。",
+      "interpretation": "严禁转包，转包视同拒绝履行合同义务",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "12ac3891-f973-46bd-a65d-a6a0f65e5852"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "e8f0a443-ebf7-474a-8d07-c310b01b73eb",
+      "category": "eligibility",
+      "quote": "2、供应商不得被列入“信用中国”网站（ www.creditchina.gov.cn）严重失信主体名单、经营异常名单，供应商附网络查询截图（复印件）。",
+      "interpretation": "信用查询要求",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "9e6463d3-bbc6-4607-b425-8b52ad4b724a"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "52f82928-debf-4b66-9866-b7444fe78c82",
+      "category": "rejection",
+      "quote": "2.4.7磋商过程中，磋商小组发现或者知晓供应商存在违法、违纪行为的，磋商小组应当将该供应商响应文件作无效处理，不允许其提交最后报价。",
+      "interpretation": "供应商存在违法违纪行为时响应文件作无效处理",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "34c43fd3-e33b-4c45-a9e7-d713d462d704"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "b0707868-5621-43b5-a949-00081e29616e",
+      "category": "rejection",
+      "quote": "两轮（若有）以上报价的，供应商在未提高响应文件中承诺的产品及其服务质量的情况下，其最后报价不得高于对该项目之前的报价，否则，磋商小组应当对其响应文件按无效处理，不允许进入综合评分，并书面告知供应商，说明理由。",
+      "interpretation": "未提高质量情况下最后报价高于之前报价的作无效处理",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "34c43fd3-e33b-4c45-a9e7-d713d462d704"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "6b94958d-a152-4ef6-9b17-f28db933f813",
+      "category": "service",
+      "quote": "2.5.3供应商最后报价应当由法定代表人或主要负责人或其授权代表签字确认或加盖公章。最后报价是供应商响应文件的有效组成部分。",
+      "interpretation": "最后报价须签字确认或加盖公章",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "34c43fd3-e33b-4c45-a9e7-d713d462d704"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "156e8f84-e80f-4563-bd44-704764345254",
+      "category": "scoring",
+      "quote": "满足磋商文件要求且最后报价最低的供应商的价格为基准价，其价格分为满分。其他供应商的价格分统一按照下列公式计算：磋商报价得分=(磋商基准价／最后磋商报价)×100%×10分。（保留小数点后两位）",
+      "interpretation": "报价评分权重10%，满分10分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "10",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "dfb81e0a-b126-470e-bc88-70de17166a6b",
+      "category": "scoring",
+      "quote": "1、供应商提供的项目总体方案。包括：①项目区域现状分析；②勘察设计思路和原则；③项目重难点分析及应对措施；④后续服务内容等内容且符合磋商文件要求，描述详尽且有完全符合采购人实际需求的得24分。每缺一项扣6分；每有一项内容存在缺陷扣3分，扣完为止；未提供方案或方案与本项目无关不得分；",
+      "interpretation": "项目总体方案评分24分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "24",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "70729a71-cdde-4a70-99d7-b6a5a45832e8",
+      "category": "scoring",
+      "quote": "2、供应商提供的质量安全保障方案。包括①质量目标；②质量保障措施；③保密保证措施；④安全保证措施等内容且符合磋商文件要求，描述详尽且有完全符合采购人实际需求的得24分。每缺一项扣6分；每有一项内容存在缺陷扣3分，扣完为止；未提供方案或方案与本项目无关不得分；",
+      "interpretation": "质量安全保障方案评分24分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "24",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "12419cd1-fa57-4a31-bbc2-520dda1fe1d4",
+      "category": "scoring",
+      "quote": "3、供应商提供的进度保障方案。包括①进度目标和进度安排；②进度保障措施等内容且符合磋商文件要求，描述详尽且有完全符合采购人实际需求的得8分。每缺一项扣4分；每有一项内容存在缺陷扣2分，扣完为止；未提供方案或方案与本项目无关不得分；",
+      "interpretation": "进度保障方案评分8分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "8",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "c20bfc39-d1e6-45a8-8499-f2281feb275f",
+      "category": "personnel",
+      "quote": "1、项目负责人：具有水利类专业中级职称得3分，具有水利类专业高级及以上职称得5分；同时具有注册土木工程师（水利水电工程）水工结构专业注册执业证书加1分。（本项最高得6分）。",
+      "interpretation": "项目负责人职称及注册证书评分最高6分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "6",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "9c21e3e0-e02a-497e-843d-e8b159170679",
+      "category": "personnel",
+      "quote": "2、勘察负责人：具有水利类专业中级职称得3分，具有水利类专业高级及以上职称得5分；同时具有注册土木工程师（岩土）注册执业证书加1分。（本项最高得6分）。",
+      "interpretation": "勘察负责人职称及注册证书评分最高6分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "6",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "5bc0a321-ad68-4b42-8db4-b023d512322a",
+      "category": "personnel",
+      "quote": "3、水工专业负责人：具有水利类专业中级职称得3分，具有水利类专业高级及以上职称得5分。（本项最高得5分）。",
+      "interpretation": "水工专业负责人职称评分最高5分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "5",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "5c8929a4-4f0f-4130-ad9b-46f66fb42f7e",
+      "category": "personnel",
+      "quote": "4、水文专业负责人：具有水文类专业中级职称得2分，具有水文类专业高级及以上职称得3分。（本项最高得3分）。",
+      "interpretation": "水文专业负责人职称评分最高3分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "3",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "8949d91c-6d05-4a0b-94f4-ee41f19dd962",
+      "category": "personnel",
+      "quote": "5、水土保持专业负责人：具有水土保持类专业中级及以上职称得2分。（本项最高得2分）。",
+      "interpretation": "水土保持专业负责人职称评分最高2分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "2",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "52a84d06-559e-4acc-accc-28608a2bd695",
+      "category": "personnel",
+      "quote": "6、造价专业负责人：具有一级造价工程师（水利工程）注册证书得2分。（本项最高得2分）。",
+      "interpretation": "造价专业负责人注册证书评分最高2分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "2",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a4b5be6e-7f97-4941-922d-d30a14be8b00",
+      "category": "personnel",
+      "quote": "7、后续服务人员：具有水利类专业中级工程师及以上职称得2分。（本项最高得2分）。",
+      "interpretation": "后续服务人员职称评分最高2分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "2",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "8dd3032f-0354-40ac-b752-01ee0653ed24",
+      "category": "personnel",
+      "quote": "注：以上人员不能重复任职，提供人员有效的证书复印件和在职证明并加盖单位公章，否则不得分。",
+      "interpretation": "人员不得重复任职，须提供证书复印件和在职证明",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "b96dc526-1ff8-4427-b432-b9506bec8aad",
+      "category": "scoring",
+      "quote": "供应商在2023年1月1日以来具有的水利类勘察设计业绩，提供1个业绩得4分，每增加一个业绩加4分，本项最多得8分。",
+      "interpretation": "履约能力业绩评分最高8分",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": "8",
+      "source_ids": [
+        "4176962f-5328-402a-a5d2-05ea5f29e8d8"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "b2b03d37-8c58-4993-a433-f4eab0a7fd48",
+      "category": "format",
+      "quote": "（实质性要求）4.我方为本项目提交的响应文件正本1份，副本2份，用于磋商报价。",
+      "interpretation": "响应文件正本1份副本2份，为实质性要求",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "380b1a56-86b5-40fa-9d95-9a88d2825e68"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "434c33a9-9388-45ef-b601-42ccdd331d15",
+      "category": "other",
+      "quote": "6.本次磋商，我方递交的响应文件有效期为磋商文件规定起算之日起90天。",
+      "interpretation": "响应文件有效期90天",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "380b1a56-86b5-40fa-9d95-9a88d2825e68"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "0b0372d1-df46-4576-a555-55318b65cb39",
+      "category": "format",
+      "quote": "注：供应商提供合同或中标（成交）通知书复印件并加盖供应商鲜章",
+      "interpretation": "业绩证明材料须为合同或中标（成交）通知书复印件并加盖供应商鲜章",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "9eb1c4c1-a350-4f5e-94d0-54bee6eaf365",
+      "category": "format",
+      "quote": "注： 供应商应据实填写，不得虚假响应，虚假响应的，其文件无效并按规定追究其相关责任。若不填写视为完全响应招标文件要求。",
+      "interpretation": "技术应答表须据实填写，虚假响应文件无效；不填写视为完全响应",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "188c3de1-9829-4b5b-9d45-d7460db067c8",
+      "category": "format",
+      "quote": "1、本表格式及内容仅供参考，供应商也可提供自己的格式；",
+      "interpretation": "诚信情况承诺函格式仅供参考，可自拟格式",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "8f5283bb-7c47-4125-86eb-65dcf743e96f",
+      "category": "rejection",
+      "quote": "4、报价超过本项目预算的，作无效响应处理；",
+      "interpretation": "报价超过项目预算按无效响应处理",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "48494497-49b9-499b-ab55-962d6aef55e7",
+      "category": "format",
+      "quote": "1、报价表不需要封装在响应文件中；",
+      "interpretation": "最终报价表不封装在响应文件中",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a3a38477-79e6-41ff-8873-95354bed1ea4",
+      "category": "format",
+      "quote": "2、报价表是在通过相关评审后，向评审委员会单独密封递交的文件，需由法定代表人或授权代表签字；",
+      "interpretation": "报价表须在通过评审后单独密封递交并由法定代表人或授权代表签字",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "f7f92e7f-d1de-4486-a487-ddd31548af83",
+      "category": "service",
+      "quote": "本工程勘察设计为一个标段，勘察设计总周期为本合同签订之日起30日历天。",
+      "interpretation": "勘察设计总周期为合同签订之日起30日历天",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "57d30aef-1368-4c4b-a146-df3e6d6365c1",
+      "category": "deliverable",
+      "quote": "1 | 地质勘察 | 6 | 本工程勘察设计为一个标段，勘察设计总周期为本合同签订之日起30日历天。",
+      "interpretation": "地质勘察成果提交6份",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "c118719a-e802-41c6-820c-a395f337db6e",
+      "category": "deliverable",
+      "quote": "2 | 初步设计（含概算） | 6",
+      "interpretation": "初步设计（含概算）提交6份",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "3c08f8ec-8ec8-49a7-bec0-770b83f19389",
+      "category": "deliverable",
+      "quote": "3 | 施工图设计 | 6",
+      "interpretation": "施工图设计提交6份",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "69a80778-53a7-4c6a-a615-9f8d573f0b1b",
+      "category": "deliverable",
+      "quote": "4 | 电子文档（PDF格式） | 1 | 分阶段与纸质版同步提供",
+      "interpretation": "PDF电子文档1份，分阶段与纸质版同步提供",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "1e75d286-5be7-4221-b3fa-3480a5bd012e",
+      "category": "service",
+      "quote": "因发包人未按约提供必要资料、确认意见或其他可归责于发包人的原因导致承包人无法按期完成的，勘察设计周期相应顺延，具体顺延期限由双方根据实际影响确定。",
+      "interpretation": "发包人原因导致无法按期完成的，勘察设计周期相应顺延",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "c54325f2-1dcf-4beb-ac8c-3f14a9c08cd1",
+      "category": "other",
+      "quote": "实际结算勘察费按实物工作量计取费用。",
+      "interpretation": "勘察费按实物工作量结算",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "7b7d62d6-5c26-49fe-8687-e9319ad0fd79",
+      "category": "other",
+      "quote": "设计费实际结算以崇州市财政投资评审中心审定预算控制价（不含暂列金）作为计费额。",
+      "interpretation": "设计费以财政评审审定预算控制价（不含暂列金）作为计费额结算",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "f7581255-0baf-4108-b833-77ae2d7ba460",
+      "category": "other",
+      "quote": "第一次付费 | 60% |  | 施工图预算评审后，达到付款条件之日起15日支付",
+      "interpretation": "第一次付款60%，施工图预算评审后达到付款条件之日起15日支付",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "91fff287-b86e-47a0-b0be-4da81756a79d",
+      "category": "other",
+      "quote": "第二次付费 | 30% |  | 工程完工验收，达到付款条件之日起15日支付",
+      "interpretation": "第二次付款30%，工程完工验收达到付款条件之日起15日支付",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "d1432b07-dcad-4113-ba9e-04e46079ec27",
+      "category": "other",
+      "quote": "第三次付费 | 10% |  | 工程审计完成后，达到付款条件之日起15日支付",
+      "interpretation": "第三次付款10%，工程审计完成后达到付款条件之日起15日支付",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "7cbc0c76-a849-46c3-80d3-9586d01db416",
+      "category": "other",
+      "quote": "（2）履约担保的提交：在签订合同前提交，否则发包人有权拒绝签订合同，已签订合同的发包人有权拒绝支付承包人设计费，且承包人无条件按合同约定履行勘察设计任务，同时投标保证金不予退还。",
+      "interpretation": "履约担保须在签订合同前提交，否则发包人有权拒签合同且投标保证金不予退还",
+      "mandatory": true,
+      "is_disqualifying": true,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "1b4d7b78-0cfb-481d-a3da-cb787bc6b322",
+      "category": "other",
+      "quote": "在勘察设计成果资料交付发包人后10天内，发包人无息全额退付承包人提交的履约保证金。",
+      "interpretation": "履约保证金在成果资料交付后10天内无息全额退还",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "30376ef5-559d-4e4b-878a-44e5e029b2f7"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "a1113934-935b-438f-b3f6-b2122d086306",
+      "category": "service",
+      "quote": "承包人在接到发包人通知后24小时内对相关问题作出处理（需要承包人员到现场的应派人到现场处理问题）意见。",
+      "interpretation": "承包人接到通知后24小时内作出处理意见，需到现场的应派人到场",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "13b83c2f-19b6-4fa2-8876-bdfa46e695e0"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "3168aa60-b14d-4807-81dd-f2ae2afe1cc0",
+      "category": "other",
+      "quote": "由于承包人自身原因，延误了按本合同第四条规定的施工图设计资料及施工图设计文件的交付时间，每延误一天，应减收该项目应收勘察设计费的千分之二。",
+      "interpretation": "承包人原因延误交付，每延误一天减收勘察设计费的千分之二",
+      "mandatory": true,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "13b83c2f-19b6-4fa2-8876-bdfa46e695e0"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    },
+    {
+      "id": "f73cbaf6-69d1-4c62-83bd-e9149ff4fd65",
+      "category": "personnel",
+      "quote": "十、供应商本项目管理、技术、服务人员情况表",
+      "interpretation": "需填报本项目管理、技术、服务人员情况表，含职务、姓名、职称、常住地及资格证明",
+      "mandatory": false,
+      "is_disqualifying": false,
+      "score": null,
+      "source_ids": [
+        "5448e2e9-4c04-424c-8e90-25fa6529cc3f"
+      ],
+      "status": "confirmed",
+      "needs_recheck": false,
+      "created_at": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "30376ef5-559d-4e4b-878a-44e5e029b2f7",
+      "document_version_id": "8193bfb9-bf8f-44ac-a77f-cb8745c378f2",
+      "page_no": 14,
+      "block_type": "page",
+      "text": "2.2工程规模：本工程位于文井江镇苟家村，主要涉及火石沟干流河道，主要工程规模如下：主要分为上下两段，上游段新建堤防372m，拆除重建桥梁1座；下游段新建堤防170m，堤防基础加固206m。\n第三条 发包人应向承包人提交的有关资料及文件，并对其准确性、可靠性负责。\n3.1提供本工程批准文件（复印件），以及用地（附红线范围）、规划、勘察许可等批复（复印件）。\n3.2提供工程勘察设计委托书、技术要求和工作范围的地形图、建筑总平面布置图、相关勘测资料、经规划批准的道路规划线型图、经规划批准的道路横断面。\n3.3提供勘察工作范围已有的技术资料及工程所需的坐标与标高资料、现有的其它技术资料。\n第四条 承包人应向发包人交付的勘察设计资料及文件：\n序号 | 资料及文件名称 | 份数 | 提交日期 | 有关事宜\n1 | 地质勘察 | 6 | 本工程勘察设计为一个标段，勘察设计总周期为本合同签订之日起30日历天。承包人应按照工作流程在总周期内依次提交各阶段勘察设计成果，具体提交节点由发包人根据项目推进需求以书面形式通知承包人。因发包人未按约提供必要资料、确认意见或其他可归责于发包人的原因导致承包人无法按期完成的，勘察设计周期相应顺延，具体顺延期限由双方根据实际影响确定。 | /\n2 | 初步设计（含概算） | 6 | 本工程勘察设计为一个标段，勘察设计总周期为本合同签订之日起30日历天。承包人应按照工作流程在总周期内依次提交各阶段勘察设计成果，具体提交节点由发包人根据项目推进需求以书面形式通知承包人。因发包人未按约提供必要资料、确认意见或其他可归责于发包人的原因导致承包人无法按期完成的，勘察设计周期相应顺延，具体顺延期限由双方根据实际影响确定。 | 合同签订后30日历天内按工作流程依次提交，具体节点由发包人根据项目推进需求书面告知承包人\n3 | 施工图设计 | 6 | 本工程勘察设计为一个标段，勘察设计总周期为本合同签订之日起30日历天。承包人应按照工作流程在总周期内依次提交各阶段勘察设计成果，具体提交节点由发包人根据项目推进需求以书面形式通知承包人。因发包人未按约提供必要资料、确认意见或其他可归责于发包人的原因导致承包人无法按期完成的，勘察设计周期相应顺延，具体顺延期限由双方根据实际影响确定。 |\n4 | 电子文档（PDF格式） | 1 | 分阶段与纸质版同步提供 | /\n第五条 勘察设计费用及支付，履约担保的提供和退还\n5.1本合同勘察收费依据国家相关文件规定，国家计委、建设部2002年修订的《工程勘察设计收费标准》（计价格【2002】10号）文收费标准下浮    %，收取暂定勘察费为¥       万元（大写：      ）。实际结算勘察费按实物工作量计取费用。\n本合同设计收费依据国家相关文件规定，国家计委、建设部2002年修订的《工程勘察设计收费标准》（计价格【2002】10号）文收费标准下浮      %，计费额暂定为¥      万元，收取暂定设计费为¥       万元（大写：      ）。设计费实际结算以崇州市财政投资评审中心审定预算控制价（不含暂列金）作为计费额。\n本合同收取暂定勘察设计费¥       万元。\n5.2费用支付进度如下：\n付费次序 | 勘察设计费 | 暂定付费额 （万元） | 付费时间\n第一次付费 | 60% |  | 施工图预算评审后，达到付款条件之日起15日支付\n第二次付费 | 30% |  | 工程完工验收，达到付款条件之日起15日支付\n第三次付费 | 10% |  | 工程审计完成后，达到付款条件之日起15日支付\n备注 | 实际结算勘察费按实物工作量计取费用，设计费以崇州市财政投资评审中心审定预算控制价（招标控制价不含暂列金）作为计费额 | 实际结算勘察费按实物工作量计取费用，设计费以崇州市财政投资评审中心审定预算控制价（招标控制价不含暂列金）作为计费额 | 实际结算勘察费按实物工作量计取费用，设计费以崇州市财政投资评审中心审定预算控制价（招标控制价不含暂列金）作为计费额\n5.3履约担保\n履约担保的形式：         。\n（1）履约担保的金额：勘察设计收费的     %，即     ×     %\n=      万元（大写：人民币          元整）。\n（2）履约担保的提交：在签订合同前提交，否则发包人有权拒绝签订合同，已签订合同的发包人有权拒绝支付承包人设计费，且承包人无条件按合同约定履行勘察设计任务，同时投标保证金不予退还。\n（3）履约担保的退还：本合同中承包人向发包人提交的履约保证金，在合同履行期间不计利息，在勘察设计成果资料交付发包人后10天内，发包人无息全额退付承包人提交的履约保证金。\n注：如因非承包人原因，本工程自合同签订日起3个月内未进行勘察设计的，发包人应及时退还承包人的履约保证金。\n第六条 双方责任\n6.1发包人责任：\n6.1.1发包人按本合同第三条规定的内容，在规定的时间内向承包人提交资料及文件，并对其完整性、正确性及时限性负责，发包人不得要求承包人违反国家有关标准进行勘察设计。\n发包人提交上述资料及文件超过规定期限15天以内，承包人按合同第四条规定交付文件时间顺延；超过规定期限15天以上时，承包人有权重新确定提交文件的时间。\n6.1.2发包人应保护承包人的投标书、文件、资料图纸、数据、计算软件和专利技术。未经承包人同意，发包人对承包人交付的勘察设计资料及文件不得擅自修改、复制或向第三人转让或用于本合同外的项目，如发生以上情况，发包人应负法律责任，承包人有权向发包人提出索赔。\n6.1.3发包人变更委托勘察设计项目、规模、条件或因提交的资料错误，或所提交资料作较大修改，以致造成承包人勘察设计返工时，双方除另行协商签订补充协议（或另订合同）、重新明确有关条款外，发包人应按承包人所耗工作量向承包人支付返工费。\n6.1.4发包人有权要求承包人履行发包人及发包人所属控股公司的相关制度、办法及流程。\n6.2承包人责任：",
+      "content_sha256": "a26cda88822669ead9e835e697b424eb2e814ac76bc7666591101b0c6ec65c28",
+      "title": "（磋商文件）崇州市文井江镇火石沟山洪沟综合整治工程勘察设计(定稿).docx",
+      "role": "tender",
+      "document_revision": 1
+    },
+    {
+      "id": "13b83c2f-19b6-4fa2-8876-bdfa46e695e0",
+      "document_version_id": "8193bfb9-bf8f-44ac-a77f-cb8745c378f2",
+      "page_no": 15,
+      "block_type": "page",
+      "text": "6.2.1承包人应按国家技术规范、标准、规程及发包人提出的勘察设计优化方案要求，进行工作，按合同规定的进度要求提交质量合格的勘察设计资料，并对其负责。\n6.2.2承包人采用的主要技术标准是：根据国家、部颁、省、市现行相关标准规范、规定。\n6.2.3（1）承包人完成方案勘察设计后，相关资料报发包人，经发包人内审合格并办理规划相关手续后，承包人方可进入施工图设计；其间，承包人应根据国家相关勘察设计规定对发包人提出的合理性意见和建议对方案勘察设计进行修改、调整，费用包含在勘察设计费中。\n（2）由于承包人提供的成果资料质量不合格，承包人应负责无偿给予补充完善使其达到质量合格，由此导致施工图再次审查费用由承包人全额承担；若承包人无力补充完善，需另委托其他单位时，承包人应承担全部费用。\n（3）由于勘察设计文件缺陷造成重大工程事故或重大经济损失的，承包人应承担相应法律和经济责任。\n6.2.4勘察设计合理使用年限为按国家现行相关规定执行。\n6.2.5承包人按本合同第四条规定的内容、进度及份数向发包人交付资料及文件。\n6.2.6 承包人交付勘察设计资料及文件后，按规定参加有关的勘察设计审查，并根据审查结论负责做必要调整补充。承包人按合同规定时限交付勘察设计资料及文件，负责向发包人及施工单位进行勘察设计交底、参加隐蔽工程验收签字、配合产品加工订货、处理有关勘察设计问题和参加竣工验收并签署勘察设计意见。承包人在接到发包人通知后24小时内对相关问题作出处理（需要承包人员到现场的应派人到现场处理问题）意见。\n6.2.7承包人应保护发包人的知识产权，不得向第三人泄露、转让发包人提交的产品图纸等技术经济资料。如发生以上情况并给发包人造成经济损失，发包人有权向承包人索赔。\n6.2.8承包人应无条件履行发包人及发包人所属控股公司的相关制度、办法及流程。\n第七条 知识产权\n7.1承包人保证其提供的成果不侵犯任何人的知识产权等合法权利，如有侵犯，由承包人人承担一切责任。\n7.2因履行本合同产生的成果所有权和知识产权归发包人所有。\n第八条 违约责任\n8.1在合同履行期间，发包人要求终止或解除合同，承包人未开始勘察设计工作的，应退还发包人已付的勘察设计费；已开始勘察设计工作的，发包人应根据承包人已进行的实际工作量，不足一半时，按该阶段勘察设计费的一半支付；超过一半时，按该阶段勘察设计费的全部支付。\n8.2发包人应按本合同第五条规定按时向承包人支付勘察设计费，除非因承包人原因导致发包人的上级或审批部门在一年内无故对勘察设计成果不审批或本合同项目停缓建，发包人均应支付应付的勘察设计费。\n8.3承包人对成果文件出现的遗漏或错误负责修改或补充。由于承包人员错误造成工程质量事故损失，承包人除负责采取补救措施外，并承担由此给发包人造成的全部损失（包括但不限于受损部分的设计费、工程施工费用、设备损失、人员伤亡的赔偿费用、第三人的损失等）以及相应的刑事、行政法律责任。\n8.4由于承包人自身原因，延误了按本合同第四条规定的施工图设计资料及施工图设计文件的交付时间，每延误一天，应减收该项目应收勘察设计费的千分之二。\n8.5承包单位提交成果与施工现场严重不符，从而发生重大设计变更的，变更比例（合同价）在10-15%之间，扣除勘察、设计核定费用的20%；超过15%，扣除剩余款项，并承担由于变更发生的增量评审费用。\n8.6合同生效后，除不可抗力外，由于承包人自身原因要求终止或解除合同，承包人应予赔偿，赔偿金额为勘察设计费的5％。\n第九条 其他\n9.1承包人为本合同项目所采用的国家或地方标准图，由承包人自行向有关出版部门购买。\n9.2本工程施工图设计资料及文件中，建筑材料、建筑构配件和设备，应当注明其规格、型号、性能等技术指标，承包人不得指定生产厂、供应商。\n9.3发包人有权要求承包人对勘察设计方案进行调整，发包人不另行增加费用。若发包人委托承包人承担本合同内容之外的工作服务，另行支付费用。\n9.4由于不可抗力因素致使合同无法履行时，双方应及时协商解决。\n9.5本合同发生争议，双方当事人应及时协商解决。协商不成，由项目所在地人民法院管辖。\n9.6本合同一式拾份，其中正本贰份，发包人壹份，承包人壹份；副本捌份，发包人伍份，承包人叁份，正、副本具有同等法律效力。\n9.7本合同自发包人、承包人签字盖章之日起生效。\n9.8双方履行完合同规定的义务后，本合同即行终止。\n9.9本合同未尽事宜，双方可签订补充协议，有关协议及双方认可的来往电报、传真、会议纪要等，均为本合同组成部分，与本合同具有同等法律效力。\n发包人：崇州市河道管理站         承包人：\n法定代表人 ：                 法定代表人：\n或其授权代理人：              或其授权代理人：\n住    所：                    住    所：\n邮政编码：                    邮政编码：\n电    话：                    电    话：\n传    真：                    传    真：\n开户银行：                    开户银行：\n银行帐号：                    银行帐号：",
+      "content_sha256": "64b416e355abf85bd19fe21a0b3f06e10e335a54f7d845f9bbd7eda4bbd35e20",
+      "title": "（磋商文件）崇州市文井江镇火石沟山洪沟综合整治工程勘察设计(定稿).docx",
+      "role": "tender",
+      "document_revision": 1
+    }
+  ],
+  "chapters": [
+    {
+      "chapter": {
+        "title": "项目总体方案"
+      },
+      "latest": {
+        "blocks": [
+          {
+            "id": "s4b2",
+            "type": "paragraph",
+            "text": "后续服务以成果交付后的实际触发事件为对象组织，重点覆盖审查修改、设计交底、现场条件与设计文件不符三类情形。初步设计（含概算）和施工图设计提交后，采购人或各级管理部门提出审查意见的，项目负责人组织原编制专业核对意见涉及的设计输入、计算条件和专业接口。涉及堤线布置、堤型选择、堤防基础加固范围或拆除重建桥梁衔接条件的意见，由相应专业重新核验既有测量、地质、水文和水力分析成果，形成修改方案后经三级复核再提交。审查批复及审查用时由外部程序决定，不纳入30日历天勘察设计总周期；承包人仅在收到审查意见后组织修改回复，具体完成时间结合意见内容和影响范围另行确认。"
+          }
+        ]
+      }
+    },
+    {
+      "chapter": {
+        "title": "质量安全保障方案"
+      },
+      "latest": {
+        "blocks": []
+      }
+    },
+    {
+      "chapter": {
+        "title": "进度保障方案"
+      },
+      "latest": {
+        "blocks": []
+      }
+    },
+    {
+      "chapter": {
+        "title": "团队人员配置"
+      },
+      "latest": {
+        "blocks": []
+      }
+    },
+    {
+      "chapter": {
+        "title": "履约能力"
+      },
+      "latest": {
+        "blocks": []
+      }
+    }
+  ]
+}

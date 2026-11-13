@@ -56,6 +56,56 @@ def test_full_current_18_item_outline_has_no_unresolved_business_chapter():
     assert planned[0]['target_length'] == 1200 and planned[1]['target_length'] == 1000
 
 
+def test_procurement_scoring_without_224_keeps_scored_children_and_personnel():
+    page = ts._Page(10, '''第七章 评审标准
+2 | 项目勘察设计技术方案56% | 56分 | 1、供应商提供的项目总体方案。包括现状与技术思路，符合要求得24分。
+2、供应商提供的质量安全保障方案。内容完整得24分。3、供应商提供的进度保障方案。内容完整得8分。
+3 | 团队人员配置26% | 26分 | 对应人员条件。
+4 | 履约能力8% | 8分 | 对应履约证明。
+第八章 响文件格式''', None)
+    text, page_of, printed = ts._compact([page])
+    result = ts._extract_scoring_sections(text, page_of, printed)
+    assert [r['title'] for r in result] == ['项目总体方案', '质量安全保障方案', '进度保障方案', '团队人员配置', '履约能力']
+
+
+def test_multipart_forms_ignore_toc_and_contract_references_keep_unumbered_identity():
+    page = ts._Page(11, '''目录
+第八章 响文件格式 37
+第九章 合同 58
+第八章 响文件格式
+第一部分 “资格性响应文件”格式
+一、法定代表人授权书
+法定代表人/单位负责人身份证明书
+二、承诺函
+按磋商文件第三章要求承诺。
+第二部分 “其他响应性文件”格式
+日期： 年 月 日 一、报价函
+二、技术应答表
+三、供应商本项目管理、技术、服务人员情况表
+四、项目服务方案（格式自拟）
+合同
+一、非本次格式的承诺函
+''', None)
+    text, page_of, printed = ts._compact([page])
+    forms = ts._extract_multipart_response_formats({11: page.text}, page_of, printed)
+    assert [r['title'] for r in forms] == ['法定代表人授权书', '法定代表人/单位负责人身份证明书', '承诺函', '报价函', '技术应答表', '供应商本项目管理、技术、服务人员情况表', '项目服务方案（格式自拟）']
+
+
+def test_strict_skill_supplies_score_suboutline_and_format_container_is_not_duplicate_chapter():
+    skill = skills.load_skill(root=ROOT)
+    structure = {'scheme_contents': [], 'scoring_sections': [{'key': 'scoring:1', 'order': 1, 'title': '质量安全保障方案'}],
+                 'format_sections': [
+                     {'key': 'format:1', 'number': 1, 'numeral': '一', 'title': '承诺函'},
+                     {'key': 'format:2', 'number': 2, 'numeral': '二', 'title': '承诺函'},
+                     {'key': 'format:3', 'number': 3, 'numeral': '三', 'title': '供应商诚信情况承诺函'},
+                     {'key': 'format:4', 'number': 4, 'numeral': '四', 'title': '项目服务方案（格式自拟）'}]}
+    planned, _ = op._build_tender_outline(S(name='采购项目', engineering_type='river', service_stage='设计'), [], structure, skill=skill)
+    assert all(c['level'] == 1 for c in planned)
+    assert [c['title'] for c in planned] == ['质量安全保障方案', '承诺函', '供应商诚信情况承诺函']
+    assert 'format:4' in planned[0]['section_key']
+    assert set(planned[1]['section_key'].split(',')) == {'format:1', 'format:2'}
+
+
 def test_unsupported_generated_title_is_rejected_before_archiving_existing_outline(as_alice, monkeypatch):
     from tests.test_d8_chapters import _req
     project = as_alice.post('/api/v1/projects', json={'name': '目录指引预检', 'engineering_type': 'river', 'service_stage': '勘察设计'}).json()['id']

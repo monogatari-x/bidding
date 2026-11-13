@@ -21,6 +21,7 @@ os.environ.setdefault("BIDPOC_SUB_OUTLINE_LLM", "0")
 os.environ.setdefault("BIDPOC_PROFESSIONAL_SECTIONAL_GENERATION", "0")
 # D19：公开资料取证默认关闭，避免旧测试真连网关/外网；D19 测试显式打开并 stub 工具。
 os.environ.setdefault("BIDPOC_RESEARCH_ENABLED", "0")
+os.environ.setdefault("BIDPOC_STANDARDS_LOOKUP_ENABLED", "0")
 # D28：防御性表述自动重写默认关闭，保持历史测试对替换后文本的断言；D28 测试显式开启。
 os.environ.setdefault("BIDPOC_STYLE_DEFENSIVE_REWRITE", "0")
 # D51: legacy single-response model stubs do not contain an audit response.

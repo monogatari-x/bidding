@@ -1,7 +1,9 @@
 """由配置模型定向修复错引段落，仍经过原有来源及数值校验，失败则保留问题。"""
 from copy import deepcopy
+from copy import copy
 import json,hashlib,logging
 from pathlib import Path
+from app.services import generation_runtime as runtime
 
 logger=logging.getLogger(__name__)
 
@@ -72,6 +74,14 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
             raise ValueError('只能修改给定块，块ID必须完整且不能重复')
         if {b['id']: b.get('type') for b in new_blocks} != {b['id']: b.get('type') for b in selected}:
             raise ValueError('不得改变块类型或创建章节')
+        from app.services import proposed_schedule
+        before_blocks = {b['id']: b for b in selected}
+        for block in new_blocks:
+            original = before_blocks[block['id']]
+            if proposed_schedule.validated(original, evidence):
+                if (not proposed_schedule.validated(block, evidence)
+                        or [row[1:3] for row in original['rows']] != [row[1:3] for row in block['rows']]):
+                    raise ValueError('已校验的拟定进度表须保留相对日起止和完整阶段；引用或文风修复不能删除计划天数')
         if any('【待核实】' in cg._block_search_text(b) or '按招标文件载明米' in cg._block_search_text(b)
                or cg.REGEN_REQUIRED_TEXT in cg._block_search_text(b)
                or '第按招标文件载明段' in cg._block_search_text(b)
@@ -83,15 +93,16 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
             local_issues, source_texts={k: cg._normalize_ws(s.text or '') for k, s in sources.items()},
             fact_texts={str(f.id): cg._normalize_ws(f.quote or f.value or '') for f in facts},
             fact_source_map={str(f.id): [str(x) for x in f.source_ids or []] for f in facts})
-        if local_issues:
-            raise ValueError('修复后的引用仍不合格：' + json.dumps(local_issues[:3], ensure_ascii=False))
+        invalid = [i for i in local_issues if not (i.get('status') == 'verified' and i.get('severity') == 'minor')]
+        if invalid:
+            raise ValueError('修复后的引用仍不合格：' + json.dumps(invalid[:3], ensure_ascii=False))
         if indicator_directives:
             from app.services import regional_indicators
             violations=regional_indicators.detect_card_violations(new_blocks,indicator_directives)
             if violations:
                 raise ValueError('修复后仍未遵守已核定指标/统计期：'+json.dumps(violations[:3],ensure_ascii=False))
         remaining = cg._sanitize_numbers(deepcopy(new_blocks), normalized, facts, evidence, allowed, [], [],
-                                 consistency_numbers_by_fact=consistency)
+                                 consistency_numbers_by_fact=consistency,proposed_plan_blocks=blocks)
         if remaining:
             detail={bid:{'numbers':values,'declared_sources':sorted({sid for claim in normalized
                         if claim['block_id']==bid for sid in claim.get('source_ids',[])})}
@@ -99,6 +110,10 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
             raise ValueError('以下块的具体数值仍未被本块引用支持，请核对相同指标、单位和年份并选对来源；'
                              '已有真实数据应补正确关联，不靠删除整段过检：'+json.dumps(detail,ensure_ascii=False))
         if review_context:
+            if review_context.get('require_correct_hydrology_interface'):
+                from app.services.proposal_acceptance import method_findings
+                if method_findings(new_blocks):
+                    raise ValueError('修复后仍把地质资料作为确定洪峰/设计流量的直接依据，请按水文与水力分工重写接口')
             before = {b['id']: b for b in selected}
             for block in new_blocks:
                 original = before[block['id']]
@@ -159,7 +174,10 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
         '水文和资源若来自授权参考稿，不能假称出自仅记载地形的地方志网页。'
         '保留原块id和type。纯拟采取的检查、组织和工作方法不需要claim，此时claims可为空数组；'
         '不要把未来工作安排标成project_fact或normative_requirement，也不要因出现服务期限字样强造引文。'
-        '有依据的既有事实才创建claim，quote取正文原句，作者概括用quote_type=paraphrase并关联实际来源。'
+        '有依据的既有事实才创建claim。作者概括优先用quote_scope=block、quote_type=paraphrase并关联实际来源，'
+        '只选block_id，不重抄quote；程序从该块原文取得整块作者概括，绝不当直接摘录。'
+        '例：{"id":"c1","block_id":"b1","quote_scope":"block","quote_type":"paraphrase",'
+        '"claim_type":"normative_requirement","source_ids":["实际来源UUID"],"fact_refs":[]}。'
         'source_ids只填sources中的evidence_id，fact_refs只填facts中的fact_id。不能把二者混用。'
         '可用claim_type：regional_background(公开背景)、historical_reference(授权参考资料)、'
         'project_fact(本项目规模等，须有fact_refs)、normative_requirement等。source_ids只用给定块UUID。'
@@ -195,6 +213,10 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
     model_runs = []
     # 小批校对，单批失败不会让已正确修复的其他段落失效。
     pending = list(repair_batches(ordered,blocks))
+    repair_client = copy(client)
+    repair_client.single_validation_attempt = True
+    repair_client.timeout = min(getattr(client, 'timeout', 180) or 180, 180)
+    repair_client.total_request_timeout = 180
     while pending:
         batch = pending.pop(0)
         targets = set(batch)
@@ -220,7 +242,13 @@ def repair_overview(client, blocks, claims, facts, evidence, allowed, consistenc
                     raise ValueError('修订断点被修改，拒绝复用')
                 validate(value);usage=cached['usage'];total_usage['cached_batches']+=1
             else:
-                value, usage = cg._call_json(client, system, json.dumps(payload, ensure_ascii=False, default=str),
+                if not runtime.claim_repair(batch):
+                    errors.append({'block_ids': batch, 'error': '自动修复已到本章时限或重复次数上限，保留待审校问题。',
+                                   'code': 'REPAIR_DEFERRED'})
+                    continue
+                runtime.progress('evidence_repair', block_ids=batch, remaining_batches=len(pending),
+                                 repair_kind='professional' if review_context else 'evidence')
+                value, usage = cg._call_json(repair_client, system, json.dumps(payload, ensure_ascii=False, default=str),
                                         validate, max_tokens=11000 if any(len(b.get('rows')or[])>20 for b in selected) else 6500,
                                         purpose='professional-review-repair' if review_context else 'overview-evidence-repair')
                 if checkpoint is not None:

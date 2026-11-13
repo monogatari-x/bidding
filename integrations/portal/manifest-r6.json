@@ -1,0 +1,11 @@
+{
+  "upstream": "OpenWebUI v0.12.5 production portal-r5",
+  "base": "/apps/workbench",
+  "release": "20261112-logout-prefix-r6",
+  "files": {
+    "src/lib/apis/auths/index.ts": {
+      "baseline_sha256": "548c2b271881d96edff637739f58fcf8285cf82bb1e02f8d633f6a6463a1d805",
+      "modified_sha256": "f772cd7a2c36b1493e09e143a6e2ba190a63f6b8d606900010671924b248373e"
+    }
+  }
+}

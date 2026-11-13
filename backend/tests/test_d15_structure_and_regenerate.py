@@ -227,7 +227,7 @@ def test_llm_fallback_grounding_merge_and_dedupe(as_alice, project, install_stru
         "第三章 评标办法 2.2.4（2） 勘察设计方案（30 分）\n"
         "勘察设计方案内容完整、符合规范要求，满足招标需要得 4 分。\n"
         "投标文件格式 七、勘察设计方案\n"
-        "组织机构健全得 2 分，岗位职责明确得 2 分。\n"
+        "组织机构健全得 2 分，岗位职责明确得 2 分。\n六、拟投入的勘察设计人员\n"
         "方案编制内容：1、工程概况；2、勘察设计范围与内容。\n"
     )
     _multi_page_block(project, {5: page})
@@ -239,7 +239,8 @@ def test_llm_fallback_grounding_merge_and_dedupe(as_alice, project, install_stru
                 {"title": "编造评分项", "quote": "招标文件里根本不存在的原文"},
             ],
             "format_sections": [
-                {"title": "拟投入的勘察设计人员", "quote": "岗位职责明确得 2 分"}
+                {"title": "拟投入的勘察设计人员", "quote": "六、拟投入的勘察设计人员"},
+                {"title": "虚构人员章节", "quote": "岗位职责明确得 2 分"}
             ],
             "scheme_contents": [
                 {"title": "工程概况", "quote": "1、工程概况"},
@@ -263,6 +264,7 @@ def test_llm_fallback_grounding_merge_and_dedupe(as_alice, project, install_stru
     assert titles.count("勘察设计方案") == 1
     assert any("quote 未能回链到原文页" in warning for warning in data["warnings"])
     assert data["format_sections"][0]["title"] == "拟投入的勘察设计人员"
+    assert len(data['format_sections']) == 1
 
 
 def test_llm_fallback_exception_keeps_rules(as_alice, project, install_structure_stub):

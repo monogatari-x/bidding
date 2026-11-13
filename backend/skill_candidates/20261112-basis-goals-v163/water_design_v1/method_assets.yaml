@@ -1,0 +1,109 @@
+schema: method-assets/v1
+verified_at: '2026-10-30'
+assets:
+  continuity:
+    type: equation
+    kind: formula
+    title: 断面流量与平均流速关系
+    linear: Q = A V
+    math:
+    - Q
+    - '='
+    - A
+    - V
+    variables: Q为断面流量（m³/s），A为有效过水面积（m²），V为断面平均流速（m/s）。
+    conditions: 断面量相互对应，平均流速取同一断面的流量与有效过水面积；不据此判定全河段流态或行洪安全。
+    source_title: USACE HEC-RAS 6.3，断面平均流速定义
+    source: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/6.3/theoretical-basis-for-one-dimensional-and-two-dimensional-hydrodynamic-calculations/1d-steady-flow-water-surface-profiles/equations-for-basic-profile-calculations
+  energy_balance:
+    type: equation
+    kind: formula
+    title: 相邻断面能量平衡
+    linear: Zᵤ + αᵤVᵤ²/(2g) = Z_d + α_dV_d²/(2g) + h_f + h_l
+    math:
+    - sub:
+      - Z
+      - u
+    - +
+    - frac:
+      - - sub:
+          - α
+          - u
+        - sup:
+          - sub:
+            - V
+            - u
+          - '2'
+      - - '2'
+        - g
+    - '='
+    - sub:
+      - Z
+      - d
+    - +
+    - frac:
+      - - sub:
+          - α
+          - d
+        - sup:
+          - sub:
+            - V
+            - d
+          - '2'
+      - - '2'
+        - g
+    - +
+    - sub:
+      - h
+      - f
+    - +
+    - sub:
+      - h
+      - l
+    variables: Z为水面高程（m），V为断面平均流速（m/s），α为动能修正系数（无量纲），g为重力加速度（m/s²），h_f及h_l分别为沿程与局部水头损失（m）；下标u、d分别为上、下游断面。
+    conditions: 适用于满足能量法假定的恒定渐变流水面线；先判流态和控制边界，水跃等急变过程另采用适用方法。水面高程与河底高程、水深符号不能混用。
+    source_title: USACE HEC-RAS 6.3，能量方程；以水面高程合并河底高程与水深
+    source: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/6.3/theoretical-basis-for-one-dimensional-and-two-dimensional-hydrodynamic-calculations/1d-steady-flow-water-surface-profiles/equations-for-basic-profile-calculations
+  friction_slope:
+    type: equation
+    kind: formula
+    title: 输水能力与摩阻坡降关系
+    linear: S_f = (Q/K)²
+    math:
+    - sub:
+      - S
+      - f
+    - '='
+    - sup:
+      - - (
+        - frac:
+          - Q
+          - K
+        - )
+      - '2'
+    variables: S_f为摩阻坡降（无量纲），Q为断面流量（m³/s），K为同一断面的输水能力（与Q使用一致单位）。
+    conditions: K按断面几何、糙率及单位制求得，复式断面按适用分区计算；摩阻坡降不是无条件取河床纵坡或实测水面坡。
+    source_title: USACE HEC-RAS 6.3，Friction Loss Evaluation
+    source: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/6.3/theoretical-basis-for-one-dimensional-and-two-dimensional-hydrodynamic-calculations/1d-steady-flow-water-surface-profiles/friction-loss-evaluation
+  hydraulic_workflow:
+    type: diagram
+    kind: flow
+    title: 水面线分析与独立复核流程
+    conditions: 明确输入、流态与控制边界、计算、校验及提资关系；无项目计算结果，仅表达拟采用的工作路线。
+    source_title: 本方案专业工作路线
+    source: 按本节明确节点和关系自主绘制
+  levee_functions:
+    type: diagram
+    kind: levee_functions
+    title: 同等防洪功能的候选断面功能示意
+    conditions: 仅比较完整断面的挡水、防渗、支挡及防冲接口，不带尺寸、材料牌号、设计水位或本工程推荐结论。
+    panels:
+    - title: 土堤与坡面护砌
+      functions: 堤身承担挡水防渗；迎水坡护砌防冲，地基条件另核。
+    - title: 重力式防洪墙
+      functions: 墙体承担挡水与支挡；基础及接头防渗、防冲单独设计。
+    - title: 下部挡墙与上部土堤组合
+      functions: 上下部连接、防渗路径及防冲连续性需整体核查。
+    notice: 功能示意，不按比例；不代表本工程定型断面。
+    source_title: 本方案候选结构的功能比较
+    source: 按方法规则自主绘制，不沿用参考稿的工程尺寸

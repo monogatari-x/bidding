@@ -36,6 +36,7 @@ from app.models import (
     User,
 )
 from app.services import audit
+from app.services import generation_runtime
 from app.services import blueprint as blueprint_service
 from app.services import chapter_context
 from app.services import chapter_plan
@@ -52,6 +53,7 @@ from app.services import skills as skill_service
 from app.services import style_lint
 from app.services import topic_coverage
 from app.services import document_policy
+from app.services import proposal_requirements, proposed_schedule
 
 logger = logging.getLogger(__name__)
 
@@ -188,6 +190,9 @@ def _call_json(
     transport_retry = 0
     repair_retry = 0
     invalid_attempts = []
+    from app.services import generation_runtime as runtime
+    started = time.monotonic()
+    runtime.progress('model_call', purpose=purpose, attempt=1)
 
     while True:
         try:
@@ -197,7 +202,10 @@ def _call_json(
                 exc.status is None or exc.status in (429, 500, 502, 503, 504)
             )
             if retryable and transport_retry < 1:
+                if getattr(client, 'handles_transport_retries', False):
+                    raise  # the client owns the one transport retry, do not multiply it
                 transport_retry += 1
+                runtime.progress('model_retry', purpose=purpose, reason=exc.code, attempt=transport_retry + 1)
                 logger.warning("LLM %s 调用失败，重试 1 次：%s", purpose, exc)
                 time.sleep(2)
                 continue
@@ -209,6 +217,7 @@ def _call_json(
         try:
             data = _extract_json(result.text)
             validator(data)
+            runtime.progress('model_completed', purpose=purpose, elapsed_seconds=round(time.monotonic() - started, 1))
             return data, {
                 "model": model,
                 "requested_model": getattr(client, 'model', ''),
@@ -224,7 +233,12 @@ def _call_json(
                 'output_tokens': result.output_tokens,
             })
             if repair_retry < 1:
+                if getattr(client, 'single_validation_attempt', False):
+                    failure = LLMError('LLM_OUTPUT_INVALID', f'模型输出未通过校验：{exc}')
+                    failure.invalid_attempts = invalid_attempts
+                    raise failure from exc
                 repair_retry += 1
+                runtime.progress('model_rewrite', purpose=purpose, attempt=repair_retry + 1)
                 logger.warning("LLM %s 输出结构不合格，要求重写 1 次：%s", purpose, exc)
                 messages = [
                     {"role": "user", "content": prompt},
@@ -888,8 +902,9 @@ def _build_chapter_prompt(
         "不固定段数，不以流程清单、重复内容或虚构现状填充小节。\n"
         f"7. 本章篇幅参考 {length_min}~{length_max} 个字符，随本章类型和材料深度安排；"
         "篇幅不能代替实质响应，证据不足时列清影响，不得为了字数编造或重复。\n"
-        "8. 投标人自主配置的人员数量、设备数量、工作频次、天数等如果没有事实依据，"
-        "不要猜写数字；说明岗位、设备功能或响应安排怎样服务于具体任务，"
+        "8. 企业真实人员、证书、设备及业绩不得猜写；拟实施计划与采购事实分开，"
+        "有合同总周期时可提出明确标为拟定的相对日进度表，不把投标建议冒充采购指定日期；"
+        "说明岗位、设备功能或响应安排怎样服务于具体任务，"
         "缺少投标前必备证明时列入open_questions，不用“按项目需要配置”“按合同约定”填空。\n"
         "9. 若给出“前情摘要”，禁止重复其中出现过的表述与要点；确需呼应时只用一句话衔接并指出所在章。\n"
         "10. 禁止元叙述与自证句：不得以“本章…”“本节将…”“响应性说明”开头，不得写"
@@ -1027,7 +1042,7 @@ def _build_chapter_prompt(
     return system, "\n".join(lines)
 
 
-def _chapter_validator(data: dict) -> None:
+def _chapter_validator(data: dict, *, asset_catalog=None) -> None:
     blocks = data.get("blocks")
     if not isinstance(blocks, list) or not blocks:
         raise ValueError("blocks 必须是非空数组")
@@ -1037,6 +1052,9 @@ def _chapter_validator(data: dict) -> None:
     # model can still correct them, rather than discovering them at Word export.
     from app.services.org_diagram import validate_org_table
     for block in blocks:
+        if asset_catalog is not None and isinstance(block, dict) and block.get('type') in ('equation', 'diagram'):
+            from app.services.method_assets import resolve
+            resolve(block, asset_catalog)
         if isinstance(block, dict) and block.get('type') == 'table':
             validate_org_table(block)
     if not any(
@@ -1248,6 +1266,14 @@ def _normalize_claims(
                 }
             )
             continue
+        if raw.get('quote_scope') is not None:
+            if raw['quote_scope'] != 'block' or raw.get('quote_type') != 'paraphrase':
+                issues.append({'code': 'CLAIM_SCOPE_INVALID', 'severity': 'major', 'block_id': block_id,
+                    'message': '整块引用必须显式使用quote_scope=block及quote_type=paraphrase，不能冒充原文摘录。'})
+                continue
+            # The model explicitly selects the block as its paraphrase scope;
+            # the server supplies its exact text, not an invented quotation.
+            quote = _block_search_text(block).strip()
         if not quote:
             issues.append(
                 {
@@ -1374,7 +1400,8 @@ def _normalize_claims(
         if claim_type in SOURCE_REQUIRED_CLAIM_TYPES and not source_ids:
             issues.append({'code': 'CLAIM_MISSING_SOURCE', 'severity': 'major', 'block_id': block_id,
                            'message': f'{claim_type} 类 claim 缺少有效引用来源'})
-        if quote_type == "paraphrase" and not source_ids:
+        if quote_type == "paraphrase" and not source_ids and not (
+                raw.get('quote_scope') == 'block' and claim_type == 'proposed_method'):
             issues.append(
                 {
                     "code": "CLAIM_PARAPHRASE_NO_SOURCE",
@@ -1646,6 +1673,7 @@ def _sanitize_numbers(
     extra_source_numbers: dict[str, set[str]] | None = None,
     diagnostic: list | None = None,
     adopted_resources: list[dict] | None = None,
+    proposed_plan_blocks: list[dict] | None = None,
 ) -> dict[str, dict[str, str]]:
     """数值校验：必须由“该段引用的”事实/原文支撑。
 
@@ -1697,9 +1725,14 @@ def _sanitize_numbers(
                 names=[str(x).strip() for x in table.get('headers',[])]
                 columns={names.index(DISPLAY_COLUMNS.get(col,col)) for col in resource['columns']}
                 adopted_columns[table['id']]=(str(resource['source_id']),columns)
+    plan_context = proposed_plan_blocks if proposed_plan_blocks is not None else blocks
+    proposed_limit = proposed_schedule.duration(evidence_blocks) if any(
+        proposed_schedule.validated(b,evidence_blocks) for b in plan_context) else None
     for block in blocks:
         btype = block.get("type")
         if btype == "heading":
+            continue
+        if proposed_schedule.validated(block, evidence_blocks):
             continue
         refs = refs_by_block.get(block["id"])
         has_refs = bool(refs and (refs["sources"] or refs["facts"]))
@@ -1718,6 +1751,7 @@ def _sanitize_numbers(
             spans = {(m.start(1), m.end(1)) for m in re.finditer(r'第\s*([1-9]\d*)\s*段', text)
                      if 1 <= int(m.group(1)) <= segment_count or int(m.group(1)) in local_segments}
             labels = _internal_label_number_spans(text)
+            labels += proposed_schedule.reference_spans(text,proposed_limit)
             return _NUMBER_RE.sub(lambda match: match.group(0)
                 if match.span() in spans or any(start <= match.start() and match.end() <= end for start, end in labels)
                 else repl(match), text)
@@ -2665,6 +2699,15 @@ def _rewrite_defensive_statements(
     return removed_blocks
 
 
+def _configured_research(db, project, chapter, as_of):
+    from app.services import research_tools
+    if not research_tools.load_allowlist():
+        return chapter_research.ResearchOutcome(triggered=True, cutoff=as_of,
+            stop_reason='configuration_unavailable', error='公开资料取证白名单未配置，已停止无效检索，待运维完成配置。')
+    return chapter_research.run_research(db, project, chapter, as_of=as_of)
+
+
+@generation_runtime.chapter_scope
 def generate_chapter(
     db: Session,
     user: User,
@@ -2703,6 +2746,7 @@ def generate_chapter(
         .order_by(Chapter.order_no, Chapter.created_at)
         .all()
     )
+    skill, skill_error = skill_service.try_load_skill(root=evaluation_skill_root, engineering_type=project.engineering_type)
     # ---- 要求白名单（精确到修订 ID；必须属于同项目） ----
     mapped_ids = [str(x) for x in (chapter.requirement_revision_ids or [])]
     for child in subsections:
@@ -2730,6 +2774,9 @@ def generate_chapter(
             requirements.append(row)
         if missing:
             warnings.append(f"{len(missing)} 条章节关联要求已失效或不属于本项目，已忽略。")
+    elif proposal_requirements.enabled(skill):
+        requirements = proposal_requirements.select(chapter.title,
+            [r for r in current_requirements(db, project.id) if r.status in ('candidate', 'confirmed')], skill=skill)
     else:
         fallback = [
             r for r in current_requirements(db, project.id) if r.status == "confirmed"
@@ -2739,6 +2786,15 @@ def generate_chapter(
             warnings.append(
                 f"本章未映射要求，已回退使用项目已确认要求 {len(fallback)} 条生成草稿。"
             )
+    routing_added = []
+    if proposal_requirements.enabled(skill):
+        effective = proposal_requirements.select(chapter.title,
+            [r for r in current_requirements(db, project.id) if r.status in ('candidate', 'confirmed')], skill=skill)
+        existing = {str(r.id) for r in requirements}
+        routing_added = [str(r.id) for r in effective if str(r.id) not in existing]
+        requirements.extend(r for r in effective if str(r.id) not in existing)
+        if routing_added:
+            warnings.append(f'按本章用途补齐{len(routing_added)}条采购要求；原人工关联保留。')
     requirements, excluded_requirements = _filter_sourced_records(db, project.id, requirements, as_of)
     if excluded_requirements:
         warnings.append(f'{len(excluded_requirements)}条要求引用了失效或不允许使用的来源，未传入模型。')
@@ -2774,7 +2830,6 @@ def generate_chapter(
     foreign_whitelist = foreign_entity.build_whitelist(db, project)
 
     # Load the professional package; only an explicitly pinned type fallback is allowed.
-    skill, skill_error = skill_service.try_load_skill(root=evaluation_skill_root, engineering_type=project.engineering_type)
     if evaluation_skill_root is not None and skill_error:
         raise err('SKILL_EVALUATION_INVALID', '指定的评测Skill无效，已中止；不能用缺失规则的结果代替候选评测。', 422)
     if skill_error:
@@ -2789,7 +2844,9 @@ def generate_chapter(
         if not guidance and skill['manifest'].get('require_chapter_guidance'):
             raise err('SKILL_GUIDANCE_UNRESOLVED',
                       '本章尚未匹配到专业指引，已停止生成；请先核对章节用途和专业包绑定。',
-                      422, {'chapter_title': chapter.title, 'section_key': chapter.section_key})
+                      422, {'chapter_title': chapter.title, 'section_key': chapter.section_key,
+                            'skill_version': skill['version'], 'skill_hash': skill['content_hash'],
+                            'engineering_type': project.engineering_type})
         skill = skill_service.generation_for_chapter(skill, chapter.title, section_key=chapter.section_key)
         skill_fragment = skill_service.build_prompt_fragment(
             skill, chapter.title, section_key=chapter.section_key
@@ -2805,7 +2862,7 @@ def generate_chapter(
     research = chapter_research.ResearchOutcome()
     research_section = None
     if skill is not None and chapter_research.should_research(chapter, skill):
-        research = chapter_research.run_research(db, project, chapter, as_of=as_of)
+        research = _configured_research(db, project, chapter, as_of)
         research_section = research.prompt_section or chapter_research.unavailable_section()
         if research.ok:
             warnings.append(
@@ -2830,6 +2887,8 @@ def generate_chapter(
         source_ids.extend(str(x) for x in (r.source_ids or []))
     for f in facts:
         source_ids.extend(str(x) for x in (f.source_ids or []))
+    if proposal_requirements.enabled(skill):
+        source_ids.extend(proposal_requirements.supplementary_tender_ids(db, project.id))
     project_evidence_ids = list(source_ids)
     if needs_personnel_roster or needs_organization_roles:
         for f in all_facts:
@@ -2841,6 +2900,8 @@ def generate_chapter(
         if bid not in source_ids:
             source_ids.insert(0, bid)
     evidence_limit = MAX_EVIDENCE_BLOCKS
+    if proposal_requirements.enabled(skill):
+        evidence_limit = max(evidence_limit, len(set(source_ids)))
     if chapter.title.strip() in ("工程概况", "项目概况"):
         overview_sources = (db.query(SourceBlock.id, Document.title).join(DocumentVersion, SourceBlock.document_version_id == DocumentVersion.id)
             .join(Document, DocumentVersion.document_id == Document.id)
@@ -2867,6 +2928,15 @@ def generate_chapter(
     if not evidence_blocks:
         warnings.append("本章没有可用的原文证据块，正文禁止出现具体数值与引用编号。")
     doc_titles = _document_titles(db, evidence_blocks)
+    chapter_role = proposal_requirements.role(chapter.title, skill)
+    from app.services import standards_lookup
+    standards_result = (standards_lookup.for_generation(chapter_role) if proposal_requirements.enabled(skill)
+                        else {'attempted': False, 'extracts': []})
+    skill_fragment += '\n' + standards_lookup.prompt_fragment(standards_result)
+    obligations = proposal_requirements.contract_obligations(requirements, evidence_blocks, chapter_role) if proposal_requirements.enabled(skill) else []
+    skill_fragment += '\n' + proposal_requirements.contract_fragment(obligations)
+    if proposal_requirements.enabled(skill) and chapter_role == 'schedule' and proposed_schedule.duration(evidence_blocks):
+        skill_fragment += '\n' + proposed_schedule.PROMPT
     personnel_table = None
     organization_roles = None
     if needs_personnel_roster:
@@ -2913,6 +2983,16 @@ def generate_chapter(
     # ---- D16：全篇蓝图 / 前情摘要 / 子大纲 / 多主题覆盖 ----
     blueprint_row = blueprint_service.active_blueprint(db, project.id)
     blueprint_json = blueprint_row.blueprint_json if blueprint_row else None
+    blueprint_overrides = []
+    if blueprint_json and proposal_requirements.enabled(skill) and chapter_role == 'schedule':
+        blueprint_json = deepcopy(blueprint_json)
+        entry = blueprint_service.blueprint_chapter_entry(blueprint_json, chapter)
+        if entry:
+            before = entry.get('key_points') or []
+            entry['key_points'] = [point for point in before if not re.search(
+                r'不虚构具体天数|外部审查时长|外部审查批准', str(point))]
+            blueprint_overrides = [point for point in before if point not in entry['key_points']]
+            entry['key_points'].append('提出总周期内拟定相对日计划及前置条件；外部审批不能自行统一排除，顺延按合同约定事由确认。')
     if blueprint_row is None:
         warnings.append("未生成全篇蓝图，章节间一致性可能下降；建议先在 P04 生成并启用全篇蓝图。")
     blueprint_fragment = (
@@ -2926,7 +3006,12 @@ def generate_chapter(
     topics = topic_coverage.expand_topics(chapter.title)
     topic_requirement = topic_coverage.topic_prompt_requirements(chapter.title)
 
-    if subsections:
+    material_gaps = (proposal_requirements.missing_materials(chapter_role, facts, personnel_candidates, personnel_table)
+                     if proposal_requirements.enabled(skill) else [])
+    if material_gaps:
+        sub_outline = {'sections': [], 'source': 'materials_required', 'topics': [], 'warnings': [], 'usage': {}}
+        sub_outline_text = None
+    elif subsections:
         # 已有目录子章节时，目录本身即骨架，不再另生成子大纲
         sub_outline = {
             "sections": [{"title": child.title, "point": ""} for child in subsections],
@@ -3001,9 +3086,17 @@ def generate_chapter(
     from app.services import method_assets
     asset_catalog = method_assets.load_catalog(skill)
     system += method_assets.prompt_fragment(asset_catalog)
+    if proposal_requirements.enabled(skill):
+        system += ('\n【引用定位协议】作者概括一律优先使用quote_scope="block"、quote_type="paraphrase"，'
+                   '选block_id并填真实source_ids/fact_refs，不重抄quote字段；服务端从该块原文定位。'
+                   '这只是整块作者概括的来源声明，不代表事实已经核准。'
+                   '只有同时逐字出现在正文与所引原文的摘录才能使用verbatim；纯工作方法不必创建claim。'
+                   '例：{"id":"c1","block_id":"b2","quote_scope":"block","quote_type":"paraphrase",'
+                   '"claim_type":"normative_requirement","source_ids":["实际来源UUID"],"fact_refs":[]}。')
 
     def _prepare(data_json: dict) -> dict:
         local_issues: list[dict] = []
+        original_candidate = deepcopy(data_json)
         # D19：public:<来源ID> → 证据块 ID（展开后才能过既有白名单/数值/verbatim 校验）
         _expand_public_aliases(data_json, research.public_alias, source_whitelist)
         prepared_blocks = _normalize_blocks(data_json.get("blocks") or [], local_issues, asset_catalog=asset_catalog)
@@ -3043,6 +3136,7 @@ def generate_chapter(
             adopted_bindings = _bind_adopted_table_sources(
                 prepared_claims, prepared_blocks, personnel_table, adopted_source_text)
         return {
+            'model_candidate': original_candidate,
             "blocks": prepared_blocks,
             "claims": prepared_claims,
             "responses": prepared_responses,
@@ -3053,12 +3147,27 @@ def generate_chapter(
         }
 
     client = quality_client(AnthropicCompatClient)
+    # Asset structure is part of model-output validation, so a malformed flow
+    # is rewritten before sections are cached or assembled into a whole chapter.
+    from functools import partial
+    validate_output = partial(_chapter_validator, asset_catalog=asset_catalog)
     # 显式按节生成仍经过下面完整的来源、数值、范围与文风检查。
     sectional = bool((use_professional or (instruction and "按专业小节生成" in instruction)) and sub_outline.get("sections"))
-    if sectional:
+    if (proposal_requirements.enabled(skill) and chapter_role == 'schedule' and not sectional
+            and proposed_schedule.duration(evidence_blocks)):
+        base_validator = validate_output
+        def validate_output(data):
+            base_validator(data)
+            if not any(proposed_schedule.validated(block, evidence_blocks) for block in data.get('blocks', [])):
+                raise ValueError(proposed_schedule.validation_message(evidence_blocks))
+    if material_gaps:
+        data = proposal_requirements.pending_draft(material_gaps, requirements)
+        usage = {'model': 'not_called:materials_required', 'input_tokens': 0, 'output_tokens': 0, 'retries': 0}
+        enforce_length = False
+    elif sectional:
         from app.services.section_generation import generate_sections, SECTION_PROTOCOL_VERSION
         data, usage = generate_sections(_call_json, client, system, prompt,
-                                       sub_outline["sections"], _chapter_validator,
+                                       sub_outline["sections"], validate_output,
                                        checkpoint_dir=Path(__file__).resolve().parents[2] / "var" / "section_runs" / str(project.id) / str(chapter.id))
         enforce_length = False
         sub_outline["generation_mode"] = "sectional"
@@ -3066,7 +3175,7 @@ def generate_chapter(
         sub_outline['structure_normalizations'] = usage.get('structure_normalizations', [])
     else:
         data, usage = _call_json(
-            client, system, prompt, _chapter_validator,
+            client, system, prompt, validate_output,
             max_tokens=CHAPTER_MAX_TOKENS, purpose="chapter",
         )
     # 子大纲是独立的一次 LLM 调用，token 一并计入本章消耗
@@ -3111,7 +3220,7 @@ def generate_chapter(
 
     # 多主题缺失 → 自动重生成一次（带缺失主题提示）；仍缺则保留 blocker issue
     topic_regenerated = False
-    if not sectional and prepared["coverage"]["multi"] and prepared["coverage"]["missing"]:
+    if not material_gaps and not sectional and prepared["coverage"]["multi"] and prepared["coverage"]["missing"]:
         missing_instruction = topic_coverage.missing_topic_instruction(
             chapter.title, prepared["coverage"]["missing"]
         )
@@ -3121,7 +3230,7 @@ def generate_chapter(
                 client,
                 system,
                 retry_prompt,
-                _chapter_validator,
+                validate_output,
                 max_tokens=CHAPTER_MAX_TOKENS,
                 purpose="chapter-topic-retry",
             )
@@ -3208,7 +3317,7 @@ def generate_chapter(
             if occurrence.get('block_id')
         })
         indicator_precheck['directives'] = regional_indicators.repair_directives(indicator_card['groups'])
-    if sectional:
+    if not material_gaps and (sectional or proposal_requirements.enabled(skill)):
         from app.services.chapter_repair import repair_overview
         issue_targets = [i.get('block_id') for i in issues if i.get('code') in (
             'CLAIM_MISSING_FACT', 'CLAIM_MISSING_SOURCE', 'INVALID_SOURCE_ID',
@@ -3233,7 +3342,7 @@ def generate_chapter(
             warnings.append('定向引用修复未通过，已保留原候选并继续严格校验：' + numeric_repair.get('error', ''))
     from app.services import generation_style_review
     style_review = {'attempted': False, 'changed': [], 'remaining': {}}
-    if skill and (skill.get('generation_review_phrases') or
+    if not material_gaps and skill and (skill.get('generation_review_phrases') or
                   (settings.generation_evidence_review and skill.get('generation_evidence_review'))):
         contract_issues=scope_lock.detect_scope_inflation(
             blocks,scope_fact_list,project_stage=project.service_stage)
@@ -3254,6 +3363,15 @@ def generate_chapter(
                 style_review['changed'], 'initial-model-output')
             responses = sidecars['requirement_responses']
         save_diagnostic('generation-style-review', style_review)
+    acceptance = {'attempted': False, 'changed': [], 'compiled_controls': [], 'remaining_issues': []}
+    if proposal_requirements.enabled(skill) and not material_gaps:
+        from app.services import proposal_acceptance
+        acceptance, acceptance_usage = proposal_acceptance.apply(client, blocks, claims, facts,
+            evidence_blocks, allowed, consistency_numbers_by_fact, research, doc_titles,
+            obligations=obligations, skill_fragment=skill_fragment)
+        for key in ('input_tokens','output_tokens','retries'):
+            usage[key]=int(usage.get(key) or 0)+int(acceptance_usage.get(key) or 0)
+        _ensure_unique_claim_ids(claims, issues)
     save_diagnostic('before-number-sanitization', {'blocks': blocks, 'claims': claims, 'issues': issues,
                                                  'numeric_repair': numeric_repair,
                                                  'indicator_precheck': indicator_precheck})
@@ -3504,7 +3622,7 @@ def generate_chapter(
     # ---- D16/D17：文风 lint（元叙述/占位符/清单罗列/超长句；病句已单独处理） ----
     lint_issues = [
         issue
-        for issue in style_lint.lint_blocks(blocks)
+        for issue in (style_lint.lint_blocks(blocks) if not material_gaps else [])
         if issue.get("code") != "SENTENCE_ANOMALY"
         and not (
             issue.get("code") == "STYLE_DEFENSIVE"
@@ -3556,7 +3674,7 @@ def generate_chapter(
             )
 
     quality_review = {'attempted': False, 'automatic_approval': False}
-    if skill and selected_guidance and selected_guidance['key'] in skill.get('quality_review_chapters', []):
+    if not material_gaps and skill and selected_guidance and selected_guidance['key'] in skill.get('quality_review_chapters', []):
         from app.services import proposal_quality
         quality_review['attempted'] = True
         try:
@@ -3572,6 +3690,18 @@ def generate_chapter(
                 '专业成稿审读未完成，须重新审读；不能以生成成功替代成稿合格。'))
         save_diagnostic('proposal-quality-review', quality_review)
 
+    contract_issues = proposal_requirements.contract_findings(obligations, blocks)
+    if proposal_requirements.enabled(skill):
+        from app.services.proposal_acceptance import method_findings
+        contract_issues += method_findings(blocks)
+    issues.extend(contract_issues)
+    if material_gaps:
+        issues.append(issue_state.make_issue('BUSINESS_MATERIALS_REQUIRED', 'blocker',
+            '缺少本项目真实人员或业绩证明，已保留简短待补清单；未调用模型生成说明性正文。',
+            detail={'materials': material_gaps, 'automatic_approval': False}))
+    if proposal_requirements.enabled(skill) and chapter_role == 'schedule' and not any(proposed_schedule.validated(b, evidence_blocks) for b in blocks):
+        issues.append(issue_state.make_issue('PROPOSED_SCHEDULE_REQUIRED', 'blocker',
+            '缺少总周期内可执行的拟定阶段进度表，不能以进度原则替代计划。'))
     final_style_hits = generation_style_review.hits(blocks, skill.get('generation_review_phrases') or []) if skill else {}
     for bid, reasons in style_review.get('remaining',{}).items():
         final_style_hits.setdefault(bid,[]).extend(reasons)
@@ -3635,8 +3765,15 @@ def generate_chapter(
             if organization_roles else None),
         "adopted_source_bindings": adopted_bindings,
         "numeric_repair": numeric_repair,
+        "model_candidate": prepared.get('model_candidate'),
         "generation_style_review": style_review,
         "proposal_quality_review": quality_review,
+        "requirement_routing": {'version': 'semantic-v1' if proposal_requirements.enabled(skill) else 'legacy',
+                                'added_ids': routing_added, 'retained_mapped_ids': mapped_ids},
+        "contract_response": {'obligations': obligations, 'issues': contract_issues},
+        "acceptance_controls": acceptance,
+        "business_materials": {'status': 'needs_materials' if material_gaps else 'requires_review', 'missing': material_gaps},
+        "standards_lookup": standards_result,
         "as_of": as_of,
         "personnel_query": {"person_ids": personnel_candidates['person_ids'],
                             "candidate_count": len(personnel_candidates['items']),
@@ -3659,6 +3796,7 @@ def generate_chapter(
         ),
         "skill_versions": skill_versions,
         "skill_content_hash": skill['content_hash'] if skill else None,
+        "generation_job_id": generation_runtime.job_id(),
         "skill_fallback_from": skill.get('fallback_from') if skill else None,
         "skill_evaluation_mode": evaluation_skill_root is not None,
         "skill_name": skill_name,
@@ -3678,6 +3816,7 @@ def generate_chapter(
         # D16：全篇蓝图层 / 前情摘要 / 子大纲 / 多主题覆盖
         "blueprint_id": str(blueprint_row.id) if blueprint_row else None,
         "blueprint_version": blueprint_row.version if blueprint_row else None,
+        "blueprint_projection_overrides": blueprint_overrides,
         "prior_context": {
             "chapters": prior.get("chapters") or [],
             "terminology_count": prior.get("terminology_count", 0),
@@ -3754,6 +3893,13 @@ def generate_chapter(
     )
     db.add(revision)
     db.flush()
+    if proposal_requirements.enabled(skill):
+        refreshed = list(dict.fromkeys([str(r.id) for r in requirements]))
+        if refreshed != list(chapter.requirement_revision_ids or []):
+            before_mapping = list(chapter.requirement_revision_ids or [])
+            chapter.requirement_revision_ids = refreshed
+            audit.record(db, user, 'chapter.requirements_refresh', 'chapter', chapter.id,
+                         {'before': before_mapping, 'after': refreshed, 'added_by_semantics': routing_added})
     if instruction:
         # D14：整章按意见重写属于用户反馈；首次生成不计入反馈
         feedback_service.record_event(
@@ -3913,7 +4059,9 @@ def generate_all_chapters(
             )
         except Exception as exc:  # noqa: BLE001 - 单章失败要继续生成其他章节
             db.rollback()
-            code = getattr(exc, "code", type(exc).__name__)
+            from app.services.generation_jobs import failure
+            failure_detail = failure(exc)
+            code = failure_detail['error_code']
             logger.exception("章节 %s 生成失败：%s", chapter.id, exc)
             results.append(
                 {
@@ -3933,8 +4081,9 @@ def generate_all_chapters(
                     "target_length": chapter.target_length,
                     "length_ok": None,
                     "warnings": [],
-                    "error": str(exc)[:1000],
+                    "error": failure_detail['error'],
                     "error_code": str(code),
+                    "error_details": failure_detail.get('error_details', {}),
                 }
             )
 

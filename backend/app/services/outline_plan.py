@@ -35,6 +35,7 @@ from app.services import scoring_classify
 from app.services import tender_structure
 from app.services import document_policy
 from app.services import skills as skill_service
+from app.services import proposal_requirements
 from app.services.sections import load_block_sections
 
 PROMPT_VERSION = "d9-v1"
@@ -611,6 +612,10 @@ def _validate_plan(
 
 
 def _section_key_for_title(title: str) -> str | None:
+    semantic = proposal_requirements.role(title)
+    if semantic:
+        return {'overall': 'scheme', 'quality_safety': 'quality',
+                'personnel': 'org'}.get(semantic, semantic)
     for key, keywords in SECTION_KEY_BY_TITLE:
         if any(keyword in (title or "") for keyword in keywords):
             return key
@@ -662,6 +667,38 @@ def _title_covered(title: str, candidates: list[str], *, threshold: float = 0.6)
 
 # 不是技术标章节的格式条目，不单独建一级章节
 _FORMAT_SKIP_TITLES = ("其他资料", "附件", "封面", "目录", "投标函", "资格审查资料")
+
+
+def _is_format_container(title: str) -> bool:
+    clean = re.sub(r'[（(][^）)]*[）)]', '', title).strip()
+    return clean in ('项目服务方案', '技术响应文件', '技术标文件')
+
+
+def _annotate_format_containers(chapters, formats):
+    for item in formats:
+        if not _is_format_container(item['title']):
+            continue
+        key = item.get('key') or f"format:{item.get('number')}"
+        for chapter in chapters:
+            if chapter['level'] == 1 and not document_policy.kind(chapter['title']) == 'form':
+                keys = chapter['section_key'].split(',')
+                if key not in keys:
+                    chapter['section_key'] += ',' + key
+                    chapter['source'] += f"；投标文件格式「{item['title']}」"
+    for item in formats:
+        if document_policy.kind(item['title']) != 'form':
+            continue
+        key = item.get('key') or f"format:{item.get('number')}"
+        for chapter in chapters:
+            if chapter['level'] == 1 and _title_key(chapter['title']) == _title_key(item['title']):
+                if key not in chapter['section_key'].split(','):
+                    chapter['section_key'] += ',' + key
+
+
+def _format_title_covered(title, existing):
+    if document_policy.kind(title) == 'form':
+        return any(_title_key(title) == _title_key(other) for other in existing)
+    return _title_covered(title, existing)
 
 # 内容清单章节标题关键词 → 评分项规则 key（用于把未被选中的技术评分项补进最相关章节）
 _CONTENT_RULE_KEYWORDS = {
@@ -864,7 +901,7 @@ def _format_actions(
     extras: dict[str, list[str]] = {}
     for section in format_sections:
         title = section["title"]
-        if document_policy.kind(title) == 'form':
+        if document_policy.kind(title) == 'form' or _is_format_container(title):
             continue  # legal/commercial forms must never become technical prose subchapters
         number = section["number"]
         numeral = section["numeral"]
@@ -936,6 +973,7 @@ def _build_tender_outline(
     project: Project,
     whitelist: list[RequirementRevision],
     structure: dict,
+    skill: dict | None = None,
 ) -> tuple[list[dict], list[str]]:
     """一级章节锚点 = 方案内容清单 ∪ 评标办法评分项 ∪ 投标文件格式章节。
 
@@ -1037,9 +1075,9 @@ def _build_tender_outline(
         appended_format = 0
         for section in format_sections:
             title = str(section.get("title") or "").strip()
-            if not title or any(word in title for word in _FORMAT_SKIP_TITLES):
+            if not title or any(word in title for word in _FORMAT_SKIP_TITLES) or _is_format_container(title):
                 continue
-            if _title_covered(title, content_titles):
+            if _format_title_covered(title, content_titles):
                 continue
             rule_key = _section_key_for_title(title) or "scheme"
             requirements = _select_requirements_for_section(rule_key, whitelist)
@@ -1070,7 +1108,8 @@ def _build_tender_outline(
             warnings.append(
                 f"评分项只识别到 {len(scoring_sections)} 个（S1 标准为 5 个），请人工核对目录是否完整。"
             )
-        return document_policy.apply_to_outline(normalized), warnings
+        _annotate_format_containers(normalized, format_sections)
+        return document_policy.apply_to_outline(proposal_requirements.route_outline(normalized, whitelist, skill=skill)), warnings
 
     for section in scoring_sections:
         section_key = section.get("rule_key") or _section_key_for_title(section["title"])
@@ -1119,6 +1158,10 @@ def _build_tender_outline(
                 for title in GENERIC_SUBITEMS.get(section_key, ["概述", "实施方案", "保障措施"])
             ]
         descriptors = descriptors[:MAX_SUBSECTIONS_PER_CHAPTER]
+        if skill and skill['manifest'].get('require_chapter_guidance'):
+            # The bound card/profile supplies this tender's second-level plan.
+            # Do not force the old S1 generic scheme children under every score title.
+            descriptors = []
 
         source_labels = [f"评标办法 2.2.4(2) 第{section['order']}项"]
         for label in format_extras.get(section_key, []):
@@ -1126,7 +1169,7 @@ def _build_tender_outline(
                 source_labels.append(label)
         objective = (
             f"按评标办法 2.2.4(2) 第{section['order']}项要求，完整响应「{section['title']}」，"
-            f"并覆盖：{'、'.join(item['title'] for item in descriptors)}。"
+            + (f"并覆盖：{'、'.join(item['title'] for item in descriptors)}。" if descriptors else "按本次评分细目及对应专业指引展开。")
         )
         normalized.append(
             {
@@ -1165,9 +1208,9 @@ def _build_tender_outline(
     appended_format = 0
     for section in format_sections:
         title = str(section.get("title") or "").strip()
-        if not title or any(word in title for word in _FORMAT_SKIP_TITLES):
+        if not title or any(word in title for word in _FORMAT_SKIP_TITLES) or _is_format_container(title):
             continue
-        if _title_covered(title, existing_titles):
+        if _format_title_covered(title, existing_titles):
             continue
         rule_key = _section_key_for_title(title) or "scheme"
         requirements = _select_requirements_for_section(rule_key, whitelist)
@@ -1203,7 +1246,8 @@ def _build_tender_outline(
         warnings.append(
             f"评分项只识别到 {len(scoring_sections)} 个（S1 标准为 5 个），请人工核对目录是否完整。"
         )
-    return document_policy.apply_to_outline(normalized), warnings
+    _annotate_format_containers(normalized, format_sections)
+    return document_policy.apply_to_outline(proposal_requirements.route_outline(normalized, whitelist, skill=skill)), warnings
 
 
 def structure_is_incomplete(structure: dict) -> bool:
@@ -1384,6 +1428,8 @@ def preflight_skill_bindings(chapters: list[dict], skill: dict) -> list[dict]:
     """Reject unsupported planned chapters before archiving the user's current outline."""
     unresolved = []
     for item in chapters:
+        if item.get('level', 1) != 1:
+            continue  # subordinate outline headings are generated within their bound parent
         if document_policy.kind(item['title'], item.get('section_key')) == 'form':
             continue
         guidance = skill_service.select_chapter_guidance(item['title'], skill=skill, section_key=item.get('section_key'))
@@ -1907,6 +1953,9 @@ def generate_outline(
     whitelist, warnings = _select_whitelist(db, project.id)
     if not whitelist:
         raise err("NO_REQUIREMENTS", "项目还没有可用的招标要求，请先在 P03 抽取/确认要求", 422)
+    skill, skill_error = skill_service.try_load_skill(engineering_type=project.engineering_type)
+    if skill_error:
+        raise err('SKILL_UNAVAILABLE', '专业包不可用，未替换原目录；请修复后重试。', 422)
     by_id = {str(r.id): r for r in whitelist}
 
     usage_total = {"model": "", "input_tokens": 0, "output_tokens": 0, "retries": 0}
@@ -1946,7 +1995,7 @@ def generate_outline(
         if structure.get("scoring_sections") or structure.get("scheme_contents"):
             mode = "tender_structure"
             normalized, structure_warnings = _build_tender_outline(
-                project, whitelist, structure
+                project, whitelist, structure, skill=skill
             )
             warnings.extend(w for w in structure_warnings if w not in warnings)
             warnings.extend(w for w in structure.get("warnings", []) if w not in warnings)
@@ -2010,9 +2059,11 @@ def generate_outline(
         )
 
     normalized = document_policy.apply_to_outline(normalized)
-    skill, skill_error = skill_service.try_load_skill(engineering_type=project.engineering_type)
+    current_skill, skill_error = skill_service.try_load_skill(engineering_type=project.engineering_type)
     if skill_error:
         raise err('SKILL_UNAVAILABLE', '专业包不可用，未替换原目录；请修复后重试。', 422)
+    if current_skill['content_hash'] != skill['content_hash']:
+        raise err('SKILL_CHANGED_DURING_PLANNING', '生成目录期间专业包已变更，未替换原目录；请重试。', 409)
     unsupported = preflight_skill_bindings(normalized, skill)
     if unsupported:
         raise err('OUTLINE_GUIDANCE_UNRESOLVED',

@@ -202,6 +202,8 @@ def generate_sections(call, client, system, prompt, sections, validator, *, chec
     if directory:
         directory.mkdir(parents=True, exist_ok=True)
     def progress(state, index, title):
+        from app.services.generation_runtime import progress as emit
+        emit('section_generation', section=index, total_sections=len(sections), section_title=title, state=state)
         event = {'state': state, 'section': index, 'total': len(sections), 'title': title,
                  'time': datetime.now(timezone.utc).isoformat()}
         print(json.dumps(event, ensure_ascii=False), flush=True)

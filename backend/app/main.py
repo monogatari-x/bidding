@@ -35,6 +35,8 @@ async def lifespan(app: FastAPI):
         seed_if_empty(db)
         from app.services.processing import recover_interrupted
         recover_interrupted(db)
+        from app.services.generation_jobs import recover_interrupted as recover_generation
+        recover_generation(db)
     finally:
         db.close()
     yield

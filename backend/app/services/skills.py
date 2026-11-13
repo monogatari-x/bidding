@@ -437,6 +437,11 @@ def review_generated_content(
         if rtype == "numeric_term_without_evidence":
             terms = [str(x) for x in (rule.get("terms") or []) if str(x)]
             for block_id, text in text_by_block.items():
+                original = next((b for b in blocks if b.get('id') == block_id), {})
+                if original.get('type') == 'table':
+                    columns = [i for i, h in enumerate(original.get('headers') or [])
+                               if not re.fullmatch(r'序号|编号|项次|No\.?|起始日|结束日', str(h).strip(), re.I)]
+                    text = '\n'.join(str(row[i]) for row in original.get('rows') or [] for i in columns if i < len(row))
                 if _has_refs(block_id, claims):
                     continue
                 hits = [term for term in terms if term in text]

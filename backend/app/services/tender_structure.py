@@ -22,7 +22,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.llm import AnthropicCompatClient, LLMError
+from app.llm import AnthropicCompatClient, LLMError, quality_client
 from app.models import Document, DocumentVersion, SourceBlock
 
 logger = logging.getLogger(__name__)
@@ -243,6 +243,47 @@ def _is_scoring_header_match(block: str, position: int, pattern: str) -> bool:
     return bool(re.match(r"[（(]\s*\d+(?:\.\d+)?\s*分", tail))
 
 
+def _extract_procurement_scoring_sections(compact, page_of, printed_of):
+    """Government-procurement tables may have no 2.2.4 anchor.
+
+    Split independently scored '供应商提供的…方案' items, retaining the other
+    literal personnel/capability table rows rather than their umbrella row.
+    """
+    ranges = []
+    for header in re.finditer(r'第[一二三四五六七八九十百0-9]+章(?:评审标准|评标办法|评分标准)', compact):
+        end = re.search(r'第[一二三四五六七八九十百0-9]+章', compact[header.end():])
+        stop = header.end() + end.start() if end else len(compact)
+        ranges.append((header.end(), stop))
+    best = []
+    for start, stop in ranges:
+        text = compact[start:stop]
+        hits = []
+        nested = list(re.finditer(r'\d+[、.．](?:供应商|投标人)提供的([^。；;|]{2,45})[。；;]', text))
+        for index, match in enumerate(nested):
+            end = nested[index + 1].start() if index + 1 < len(nested) else len(text)
+            if re.search(r'得\d+(?:\.\d+)?分', text[match.end():min(end, match.end() + 900)]):
+                hits.append((start + match.start(), match.group(1), text[match.start():match.end()]))
+        for match in re.finditer(r'\d+\|([^|]{2,80})\|\d+(?:\.\d+)?分\|', text):
+            title = re.sub(r'\d+(?:\.\d+)?%$', '', match.group(1))
+            # A scheme table umbrella is already represented by its scored children.
+            if '方案' in title and nested:
+                continue
+            if re.search(r'人员|团队|履约|能力|技术|勘察|设计|质量|进度|重点|难点', title):
+                hits.append((start + match.start(), title, match.group(0)))
+        if len(hits) > len(best):
+            best = hits
+    sections, seen = [], set()
+    for position, title, quote in sorted(best):
+        if title in seen:
+            continue
+        seen.add(title)
+        number = len(sections) + 1
+        page, printed = page_of[position], printed_of[position]
+        sections.append({'key': f'scoring:{number}', 'kind': 'scoring', 'order': number, 'title': title,
+                         'source_page': page, 'printed_page': printed, 'source_page_label': _page_label(page, printed), 'quote': quote[:240]})
+    return sections
+
+
 def _extract_scoring_sections(
     compact: str, page_of: list[int], printed_of: list[str | None]
 ) -> list[dict]:
@@ -255,7 +296,7 @@ def _extract_scoring_sections(
     """
     block_info = _scoring_block(compact)
     if block_info is None:
-        return []
+        return _extract_procurement_scoring_sections(compact, page_of, printed_of)
     anchor_start, anchor_end, _ = block_info
     search_start = max(0, anchor_start - _SCORING_LOOKBACK)
     search_end = min(len(compact), anchor_end)
@@ -326,6 +367,38 @@ def _heading_candidates(compact: str) -> list[tuple[int, int, str]]:
 def _is_toc_page(text: str) -> bool:
     head = re.sub(r"\s+", "", (text or "")[:80])
     return "目录" in head or "目次" in head
+
+
+def _extract_multipart_response_formats(page_texts, page_of, printed_of):
+    """Read actual form headings in qualification/other-response parts, including restarted numbering."""
+    from app.services import document_policy
+    raw = '\n'.join(page_texts[k] for k in sorted(page_texts))
+    if not ('资格性响应文件' in raw and re.search(r'其他响应(?:性)?文件', raw)):
+        return []
+    best = []
+    for heading in re.finditer(r'第[一二三四五六七八九十百0-9]+章\s*(?:投标|响应|响)文件格式', raw):
+        next_chapter = re.search(r'^\s*(?:第[一二三四五六七八九十百0-9]+章|合同\s*$)', raw[heading.end():], re.M)
+        stop = heading.end() + next_chapter.start() if next_chapter else len(raw)
+        rows = []
+        body = raw[heading.end():stop]
+        candidates = [(m.start(), m.group(1), m.group(2), m.group(0).strip())
+                      for m in re.finditer(r'([一二三四五六七八九十]{1,3})、([^\n]{2,100})', body)]
+        # Some DOCX templates omit the identity form's numeral entirely.
+        candidates += [(m.start(), '', m.group(0).strip(), m.group(0).strip())
+                       for m in re.finditer(r'^\s*(?:法定代表人|单位负责人)(?:/单位负责人)?身份证明书\s*$', body, re.M)]
+        for position, numeral, raw_title, quote in sorted(candidates):
+            title = raw_title.strip().rstrip('。；;')
+            if document_policy.kind(title) != 'form' and not re.fullmatch(r'项目服务方案[（(]格式自拟[）)]', title):
+                continue
+            compact_position = len(re.sub(r'\s+', '', raw[:heading.end() + position]))
+            page, printed = page_of[compact_position], printed_of[compact_position]
+            number = len(rows) + 1
+            rows.append({'key': f'format:{number}', 'kind': 'format', 'order': number, 'number': number,
+                         'numeral': numeral or '未编号', 'title': title, 'quote': quote,
+                         'source_page': page, 'printed_page': printed, 'source_page_label': _page_label(page, printed)})
+        if len(rows) > len(best):
+            best = rows
+    return best
 
 
 def _extract_format_sections(
@@ -408,7 +481,7 @@ def _extract_format_sections(
             runs.append(items)
 
     if not runs:
-        return []
+        return _extract_multipart_response_formats(page_texts, page_of, printed_of)
 
     def run_score(items: list[dict]) -> int:
         titles = " ".join(item["title"] for item in items)
@@ -564,9 +637,11 @@ def _fallback_pages(pages: list[_Page]) -> list[_Page]:
     selected: set[int] = set()
     for page in pages:
         text = page.text or ""
-        if "2.2.4" in text or "评分标准" in text:
+        if re.search(r'(?:^|\n)\s*(?:目\s*录|目\s*次)\s*(?:\n|$)', text):
+            continue
+        if "2.2.4" in text or "评分标准" in text or "评审标准" in text:
             selected.update(range(page.page_no - LLM_FALLBACK_PAGE_PAD, page.page_no + LLM_FALLBACK_PAGE_PAD + 1))
-        if "投标文件格式" in text or "、勘察设计方案" in text or "方案应包括" in text:
+        if any(word in text for word in ('投标文件格式', '响应文件格式', '响文件格式', '、勘察设计方案', '方案应包括', '方案编制内容')):
             selected.update(range(page.page_no - LLM_FALLBACK_PAGE_PAD, page.page_no + LLM_FALLBACK_PAGE_PAD + 1))
     return [page for page in pages if page.page_no in selected]
 
@@ -617,6 +692,21 @@ def _ground_llm_items(
         (page, re.sub(r"\s+", "", page.text or "")) for page in pages
     ]
     grounded: list[dict] = []
+    combined = ''.join(text for _, text in page_texts)
+    chapter_end = re.compile(r'第[一二三四五六七八九十百0-9]+章')
+
+    def in_category_context(position: int, markers) -> bool:
+        for marker in markers:
+            if marker.end() > position:
+                continue
+            next_chapter = chapter_end.search(combined, marker.end())
+            if next_chapter is None or position < next_chapter.start():
+                return True
+        return False
+
+    scheme_markers = list(re.finditer(
+        r'(?:方案[^。；;]{0,12}(?:应|需)包括(?:[（(]但不限于[）)])?(?:下列|以下)内容|方案编制内容[:：])', combined))
+    format_markers = list(re.finditer(r'(?:投标|响应|响)文件格式', combined))
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -635,6 +725,30 @@ def _ground_llm_items(
                 f"LLM 辅助提取的{label}「{title[:40]}」quote 未能回链到原文页，已丢弃。"
             )
             continue
+        # A verbatim procurement clause is not proof that it is an outline item.
+        # Keep category provenance as well as text provenance.
+        if label in ('格式章节', '方案内容清单'):
+            title_key = _norm_title_key(title)
+            if not title_key or title_key not in _norm_title_key(quote):
+                warnings.append(f'LLM辅助提取的{label}「{title[:40]}」标题未出现在所引原文中，已丢弃。')
+                continue
+            markers = format_markers if label == '格式章节' else scheme_markers
+            located = None
+            offset = 0
+            for page, text in page_texts:
+                position = text.find(needle)
+                while position >= 0:
+                    if in_category_context(offset + position, markers):
+                        located = page
+                        break
+                    position = text.find(needle, position + 1)
+                if located is not None:
+                    break
+                offset += len(text)
+            if located is None:
+                warnings.append(f'LLM辅助提取的{label}「{title[:40]}」原文不属于对应目录区域，已丢弃。')
+                continue
+            matched_page = located
         grounded.append(
             {
                 "title": title[:80],
@@ -666,11 +780,15 @@ def _llm_assist_structure(
         "你是招标文件结构抽取助手。只输出一个合法 JSON 对象，不要 Markdown 代码块，"
         "不要解释。\n"
         "任务：从给定页文本中抽取技术标目录依据，分三类：\n"
-        "1. scoring_sections：评标办法中技术方案的评分项（如组织机构、方案、质量、进度、"
-        "重点难点）；\n"
-        "2. format_sections：投标文件格式要求的章节（如拟投入人员、保密、安全、合理化建议）；\n"
+        "1. scoring_sections：评标办法实际列出的技术方案、团队人员配置、履约能力相关评分栏目，"
+        "按原文保持栏目粒度和顺序；不得只抽方案而漏人员/能力栏目，不把栏目中的细目再造为同级栏目；\n"
+        "2. format_sections：投标或响应文件格式区域实际列出的文书或技术章节，"
+        "包括授权书、身份证明、承诺函、联合体协议、资格证明、报价函/表、商务应答、基本情况/业绩表，"
+        "以及确有格式标题的人员、技术方案、保密、安全、建议。法律商务表单也须提取，后续系统会分流，不写成技术正文；\n"
         "3. scheme_contents：招标文件明确列出的方案编制内容清单（如“勘察设计方案应包括"
         "下列内容：1、工程概况；2、……”）。\n"
+        "采购服务内容、质量要求、成果要求、安全责任等合同条款不等于方案编制目录；"
+        "format_sections只能来自投标/响应文件格式区域中的实际标题，不得自行概括合同条款增加格式标题。\n"
         "硬约束：每一项必须给出 title 与 quote；quote 必须逐字摘自给定页文本（可跨行，"
         "但不得改写、不得编造）；找不到依据就不要输出该项。\n"
         '输出结构：{"scoring_sections":[{"title":"...","quote":"..."}],'
@@ -679,7 +797,7 @@ def _llm_assist_structure(
     )
     prompt = f"以下为招标文件按页截取的原文：\n\n{text}\n\n请抽取上述三类结构。只输出 JSON。"
     try:
-        client = AnthropicCompatClient()
+        client = quality_client(AnthropicCompatClient)
         result = client.chat(system, [{"role": "user", "content": prompt}], max_tokens=8192, thinking=False)
         data = _extract_json(result.text)
         _llm_structure_validator(data)

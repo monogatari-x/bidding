@@ -271,4 +271,6 @@ def test_targeted_model_repair_keeps_per_block_evidence_validation(correct_sourc
                                      cr.ResearchOutcome(), {s1: '气候', s2: '降雨'})
     assert result['applied'] is correct_source
     assert claims[0]['source_ids'] == [s1 if correct_source else s2]
-    assert len(seen) == (1 if correct_source else 2)
+    # Recovery no longer adds an inner rewrite on a failed evidence batch;
+    # incorrect source bindings must still be rejected on that single attempt.
+    assert len(seen) == 1
